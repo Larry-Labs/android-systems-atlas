@@ -63,7 +63,7 @@ export const scenes = {
     ],
     notes: [
       [["调用前", "Before the call"],["服务先向 servicemanager 注册。平台客户端按名称获得引用，后续事务按引用投递。普通应用绑定自定义服务通常通过 bindService() 取得接口。", "Services register with servicemanager. Platform clients look up a reference once and address later calls to it. Apps typically obtain a bound service interface via bindService()."]],
-      ["oneway",["跨进程 oneway 调用提交后即可返回。同一个 Binder 节点的异步事务串行处理。调用方若要知道业务完成，需要另行约定回调。", "Remote oneway calls return after submission. Asynchronous calls to the same Binder node are serialized. Completion needs an explicit mechanism such as a callback."]],
+      [["单向调用 · oneway", "One-way calls"],["跨进程 oneway 调用提交后即可返回。同一个 Binder 节点的异步事务串行处理。调用方若要知道业务完成，需要另行约定回调。", "Remote oneway calls return after submission. Asynchronous calls to the same Binder node are serialized. Completion needs an explicit mechanism such as a callback."]],
       [["同进程", "Local calls"],["相同进程、相同接口后端可直接调用本地对象，oneway 在本地调用时仍同步执行。", "A matching local implementation can be called directly. A local oneway method still executes synchronously."]],
       [["Android 版本", "Android versions"],["Android 10 增加 NDK 后端，Android 12 增加 Rust 后端。接口语言选择和是否跨进程是两个问题。", "The NDK backend arrived in Android 10 and Rust in 12. Backend choice alone does not imply a process crossing."]],
       [["设备形态", "Device forms"],["车载系统可以通过 VHAL 暴露车速等车辆属性。这里变化的是服务及权限，跨进程请求仍可沿上图阅读。", "A vehicle can expose properties such as speed via the VHAL. Service availability and access change while the same Binder model applies to AIDL calls."]]

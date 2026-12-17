@@ -15,13 +15,13 @@ export const metadata = [
   {id:'stage2', term:'Stage-2', full:'Stage-2 translation', name:pair('第二阶段地址转换','Second-stage address translation'), domain:'virtualization', source:armVirt, aliases:['Stage-2 translation','stage 2']},
   {id:'avf', term:'AVF', full:'Android Virtualization Framework', name:pair('Android 虚拟化框架','Android Virtualization Framework'), domain:'virtualization', source:avf},
   {id:'pkvm', term:'pKVM', full:'protected Kernel-based Virtual Machine', name:pair('受保护的 KVM 虚拟化','Protected KVM virtualization'), domain:'virtualization', source:avfArch, aliases:['protected KVM']},
-  {id:'pvm', term:'pVM', full:'protected virtual machine', name:pair('受保护虚拟机；车载资料中的 PVM 另有含义','Protected virtual machine; automotive PVM has a different meaning'), domain:'virtualization', source:avf, aliases:['protected VM','PVM']},
+  {id:'pvm', term:'pVM', full:'protected virtual machine', name:pair('受保护虚拟机；车载资料中的 PVM 另有含义','Protected virtual machine; automotive PVM has a different meaning'), domain:'virtualization', source:avf, aliases:['protected VM']},
   {id:'microdroid', term:'Microdroid', full:'Microdroid', name:pair('运行在 pVM 中的精简 Android','A small Android OS for a pVM'), domain:'virtualization', source:'https://source.android.com/docs/core/virtualization/microdroid'},
   {id:'vmm', term:'VMM', full:'Virtual Machine Monitor', name:pair('虚拟机监控器','Virtual machine monitor'), domain:'virtualization', source:avf, aliases:['Virtual Machine Monitor']},
-  {id:'virtio', term:'VirtIO', full:'Virtual I/O device standard', name:pair('虚拟 I/O 设备接口','Virtual I/O device interface'), domain:'virtualization', source:'https://source.android.com/docs/automotive/sdv/workstreams/core/requirements', aliases:['virtio']},
+  {id:'virtio', term:'VirtIO', full:'Virtual I/O device standard', name:pair('虚拟 I/O 设备接口','Virtual I/O device interface'), domain:'virtualization', source:'https://source.android.com/docs/automotive/sdv/workstreams/core/requirements'},
   {id:'gunyah', term:'Gunyah', full:'Qualcomm Gunyah Hypervisor', name:pair('高通开源 Type-1 Hypervisor','Qualcomm open-source Type-1 hypervisor'), domain:'virtualization', source:gunyah},
   {id:'qhee', term:'QHEE', full:'Qualcomm Hypervisor Execution Environment', name:pair('高通 Hypervisor 执行环境','Qualcomm Hypervisor Execution Environment'), domain:'virtualization', source:'https://www.qualcomm.com/news/onq/2019/08/secure-boot-and-image-authentication-improvements'},
-  {id:'pvm-vehicle', term:'PVM / GVM', full:'Physical or Primary Virtual Machine / Guest Virtual Machine', name:pair('车载主虚拟机与 Guest 虚拟机','Automotive primary and guest virtual machines'), domain:'virtualization', source:'https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/dolby-qualcomm-white-paper.pdf'},
+  {id:'pvm-vehicle', term:'PVM / GVM', aliases:['GVM'], full:'Physical or Primary Virtual Machine / Guest Virtual Machine', name:pair('车载主虚拟机与 Guest 虚拟机','Automotive primary and guest virtual machines'), domain:'virtualization', source:'https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/dolby-qualcomm-white-paper.pdf'},
   {id:'vhe', term:'VHE', full:'Virtualization Host Extensions', name:pair('虚拟化主机扩展','Virtualization Host Extensions'), domain:'virtualization', source:qVirt},
   {id:'kvm', term:'KVM', full:'Kernel-based Virtual Machine', name:pair('内核虚拟机','Kernel-based Virtual Machine'), domain:'virtualization', source:qVirt}
 ];
@@ -92,11 +92,41 @@ export const termEntries = {
   }
 };
 
+const relationMaps = {
+  'Type-1 hypervisor':['Guest OS','Type-1','Hardware','runs on','controls'],
+  pKVM:['Host','pKVM','pVM','requests','protects'],
+  Microdroid:['pVM','Microdroid','Payload','hosts','runs'],
+  VMM:['VMM','Hypervisor','Guest','configures','isolates'],
+  VirtIO:['Frontend','virtqueue','Backend','submits','consumes'],
+  'PVM / GVM':['PVM','Hypervisor','GVM','runs on','isolates'],
+  VHE:['Host OS','VHE','EL2','uses','host mode'],
+  KVM:['VMM','KVM','Guest','ioctl','runs']
+};
+const labels = {
+  'runs on':['运行于','runs on'],controls:['控制','controls'],requests:['请求','requests'],
+  protects:['保护','protects'],hosts:['承载','hosts'],runs:['运行','runs'],configures:['配置','configures'],
+  isolates:['隔离','isolates'],submits:['提交','submits'],consumes:['后端消费','consumed by'],
+  uses:['使用','uses'],'host mode':['宿主模式','host mode'],ioctl:['ioctl','ioctl']
+};
+function relationDiagram(term,caption) {
+  const [a,b,c,x,y] = relationMaps[term];
+  const role = {
+    'Guest OS':['来宾系统','Guest OS'],'Type-1':['虚拟机监控器','Hypervisor'],Hardware:['硬件','Physical resources'],
+    Host:['宿主系统','Host OS'],pKVM:['内存隔离','Isolation'],pVM:['受保护虚拟机','Protected VM'],
+    Microdroid:['精简系统','Guest OS'],Payload:['工作负载','App code'],VMM:['管理虚拟机','Manage VMs'],
+    Hypervisor:['虚拟化','Virtualization'],Guest:['来宾','Guest VM'],Frontend:['前端','Guest driver'],
+    virtqueue:['共享队列','Shared queue'],Backend:['后端','Device model'],PVM:['主虚拟机','Primary VM'],
+    GVM:['来宾虚拟机','Guest VM'],'Host OS':['宿主系统','Host OS'],VHE:['宿主扩展','Host extensions'],
+    EL2:['异常级','Exception level'],KVM:['内核虚拟化','Kernel virtualization']
+  };
+  return {caption,nodes:[a,b,c].map((id,col)=>({id,row:0,col,label:pair(id,id),sub:pair(...role[id])})),
+    edges:[{from:a,to:b,kind:'relation',label:pair(...labels[x])},{from:b,to:c,kind:'relation',label:pair(...labels[y])}]};
+}
 const simple = (term, position, definition, note, source, scope = position) => ({
   definition,
   note,
   position,
-  diagram:{caption:definition,nodes:[{id:'a',col:0,row:0,label:pair(term,term),sub:pair('概念','Concept')},{id:'b',col:1,row:0,label:pair('相邻组件','Adjacent component'),sub:pair('协作','Cooperation')}],edges:[{from:'a',to:'b',kind:'relation',label:pair('参与','Participates in')}]},
+  diagram:relationDiagram(term,definition),
   questions:[{q:pair('为什么需要它？','Why is it needed?'),a:definition},{q:pair('它和谁协作？','What does it work with?'),a:position},{q:pair('最容易混淆什么？','What is commonly confused?'),a:note}],
   scope,
   sources:[src(sourceTitleFor(source),source)]
@@ -109,7 +139,7 @@ const sourceTitleFor = url => ({
   [gunyah]:'Gunyah Hypervisor',
   'https://source.android.com/docs/core/virtualization/microdroid':'Microdroid',
   'https://source.android.com/docs/automotive/sdv/workstreams/core/requirements':'Guest system requirements'
-}[url] || 'Official source');
+}[url] || (url.includes('dolby-qualcomm') ? 'Integrating Dolby Technologies into automotive platforms' : 'Official source'));
 Object.assign(termEntries, {
   type1:simple('Type-1 hypervisor',pair('独立运行在高权限级别，不依赖某个普通 OS 内核提供核心虚拟化能力。','Runs independently at a higher privilege level and does not depend on a general-purpose OS kernel for core virtualization.'),pair('它向下管理物理资源，向上服务多个 VM。','It manages physical resources below and serves multiple VMs above.'),pair('Type-1 与 Type-2 是 Hypervisor 的承载方式区别，不是安全等级的自动保证。','Type-1 and Type-2 describe hosting models, not an automatic security guarantee.'),gunyah),
   pkvm:simple('pKVM',pair('AOSP AVF 使用的 KVM-based Hypervisor，扩展 KVM 以限制 Android host 对受保护 Guest 内存的访问。','The KVM-based hypervisor used by AOSP AVF, extending KVM to restrict Android host access to protected guest memory.'),pair('它运行在 AVF 的 EL2/内核虚拟化边界，和 crosvm、pVM firmware 协作。','It sits at the AVF EL2/kernel virtualization boundary and works with crosvm and pVM firmware.'),pair('pKVM 是 Hypervisor 机制，pVM 是它承载的 Guest 环境。','pKVM is the hypervisor mechanism, while pVM is the guest environment it hosts.'),avfArch),

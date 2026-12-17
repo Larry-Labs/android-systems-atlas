@@ -12,7 +12,7 @@ def expect(code):
   time.sleep(.1)
  raise AssertionError(code)
 browser('open','http://127.0.0.1:4173/#/glossary');browser('reload');browser('snapshot','-i')
-expect("document.querySelectorAll('.glossary-card').length===34")
+expect("document.querySelectorAll('.glossary-card').length===84")
 results=[]
 for language in ['zh','en']:
  browser('click',f'[data-lang={language}]')

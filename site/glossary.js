@@ -1,3 +1,4 @@
+import { readingTerms } from './reading-terms.js';
 import {termEntries as extraTerms, metadata as extraMetadata} from './glossary-audio-extra.js?v=22c4d708d315';
 import {termEntries as qualcommTerms, metadata as qualcommMetadata} from './glossary-qualcomm.js?v=f01293196faf';
 import {termEntries as driverTerms, metadata as driverMetadata} from './glossary-driver.js?v=8b37b1897416';
@@ -254,7 +255,7 @@ const metadata = [
   }
 ];
 const content = {...audioTerms,...platformTerms,...driverTerms,...qualcommTerms,...extraTerms,...hypervisorTerms};
-export const glossary = [...metadata,...driverMetadata,...qualcommMetadata,...extraMetadata,...hypervisorMetadata].map(item => ({...item,...content[item.id]}));
+export const glossary = [...metadata,...driverMetadata,...qualcommMetadata,...extraMetadata,...hypervisorMetadata].map(item => ({...item,...content[item.id]})).concat(readingTerms);
 
 export function findTerms(query = '') {
  const q = query.trim().toLocaleLowerCase();

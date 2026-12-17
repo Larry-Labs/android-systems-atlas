@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { domains } from '../site/data.js';
+import { scenes } from '../site/reading-scenes.js';
+import { sourcesFor } from '../site/reading-sources.js';
+
+const fullTopics = new Set(['audio','virtualization']);
+const domainIds = domains.map(domain=>domain.id).filter(id=>!fullTopics.has(id));
+assert.equal(domainIds.length,16);
+for (const key of [...domainIds,'process','trackBuffer','routePath','capture','fastRpc']) {
+  const scene = scenes[key];
+  assert.ok(scene,key);
+  const pair = value => {
+    assert.equal(value.length,2,key);
+    assert.ok(value.every(text=>text.trim()),key);
+    assert.doesNotMatch(value[1],/[\u4e00-\u9fff]/,key);
+  };
+  pair(scene.title);
+  pair(scene.summary);
+  if (domainIds.includes(key)) {
+    assert.ok(scene.notes.length>=4,key);
+    for (const [name,value] of scene.notes) {pair(name);pair(value);}
+    assert.deepEqual(scene.notes.slice(-2).map(([label])=>label[0]),['Android 版本','设备形态']);
+  }
+  const nodes = scene.rows.flatMap(row=>{assert.equal(row.length,3);return row.slice(1);});
+  const ids = nodes.map(n=>n.id);
+  assert.equal(new Set(ids).size,nodes.length);
+  const connected = new Set([ids[0]]);
+  for (const record of [scene,...nodes,...scene.edges]) {
+    const refs = record.refs || scene.refs;
+    assert.ok(refs.length,key);
+    for (const source of sourcesFor(refs)) {
+      assert.ok(source?.title,key);
+      assert.equal(new URL(source.url).protocol,'https:');
+    }
+    if (record!==scene) pair(record.detail);
+  }
+  for (const {from,to,kind,title} of scene.edges) {
+    assert.ok(['data','control','reply','relation'].includes(kind));
+    assert.ok(ids.includes(from)&&ids.includes(to)&&from!==to,key);
+    pair(title);
+  }
+  for (const _ of nodes) for (const {from,to} of scene.edges) {
+    if (connected.has(from)||connected.has(to)) {connected.add(from);connected.add(to);}
+  }
+  assert.equal(connected.size,nodes.length,key);
+}
+console.log('PASS: 16 domain chapters, 5 supplementary maps, citations and connected paths');

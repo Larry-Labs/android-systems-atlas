@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {glossary} from '../site/glossary.js';
-assert.equal(glossary.length,34);
-assert.equal(new Set(glossary.map(t=>t.id)).size,34);
+const expected = 'alsa asoc dma dai dapm dac codec i2s dsp fmq aosp hal aidl hidl binder ipc jni art pcm audiotrack audioflinger aaos period tinyalsa mmap q6asm q6routing q6apm adm audioreach gpr audio-patch apr underrun el2 vm type1 stage2 avf pkvm pvm microdroid vmm virtio gunyah qhee pvm-vehicle vhe kvm init zygote system_server audioserver servicemanager atms ams proxy stub dex jit gki eventhub audiopolicyservice audiopolicymanager audiorecord recordthread surfaceflinger bufferqueue hwc cameraservice isp mediaextractor mediacodec inputreader inputdispatcher connectivitymanager telephonymanager locationmanager systemsuspend vbmeta dm-verity update_engine perfetto fastrpc'.split(' ');
+assert.deepEqual(glossary.map(t=>t.id).sort(),expected.sort());
+assert.equal(new Set(glossary.map(t=>t.id)).size,expected.length);
 const spellings=glossary.flatMap(t=>[t.term,...(t.aliases||[])].map(x=>x.toLowerCase()));
 assert.equal(new Set(spellings).size,spellings.length,'ambiguous aliases');
 for(const id of ['q6asm','q6routing','q6apm','adm','audioreach','gpr','period','tinyalsa','mmap','audio-patch','apr','underrun'])assert.ok(glossary.some(t=>t.id===id),id);
@@ -23,4 +24,4 @@ for(const term of glossary){
  while(changed){changed=false;for(const e of diagram.edges)if(reached.has(e.from)||reached.has(e.to)){for(const id of [e.from,e.to])if(!reached.has(id)){reached.add(id);changed=true;}}}
  assert.equal(reached.size,ids.size,term.id+' disconnected diagram');
 }
-console.log('PASS: 34 bilingual term records, Q&A, sources and connected diagrams');
+console.log(glossary.length+' bilingual term records, Q&A, sources and connected diagrams');
