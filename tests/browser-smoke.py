@@ -100,7 +100,7 @@ for lang in ['zh', 'en']:
         if lang == 'en':
             check(f'{page} English content has no untranslated Chinese', '!/[\u4e00-\u9fff]/.test(document.querySelector("#main").innerText)')
     navigate('domain/camera')
-    check(f'{lang} incomplete domain is clearly labeled', 'document.querySelector(".outline-notice") !== null')
+    check(f'{lang} camera has a capture graph and references', 'document.querySelectorAll("[data-scene=camera] [data-scene-node]").length === 6 && document.querySelector("#references a") !== null && !document.querySelector(".outline-notice")')
     browser('set', 'viewport', '390', '844')
     for page in ['home', 'domains', 'differences', 'qualcomm', 'sources', 'domain/audio', 'domain/camera']:
         navigate(page)

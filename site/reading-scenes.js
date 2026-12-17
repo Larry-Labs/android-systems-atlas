@@ -251,5 +251,67 @@ export const scenes = {
       {from: "thread",to: "app",kind: "data",title: ["录音缓冲", "Record buffer"],detail: ["应用要及时读走样本，避免缓冲空间耗尽而丢帧。", "The app should read promptly to avoid losing frames when the buffer fills up."]},
       {from: "app",to: "thread",kind: "control",title: ["启动采集", "Start capture"],detail: ["系统还检查录音权限和并发政策。即使录音在运行，也可能因另一音源优先而收到静音。", "Permission and concurrency policy apply. A running recorder can receive silence if another capture has priority."],refs: ["mic", "record"]}
     ]
+  },
+  graphics: {
+    title: ["一帧画面怎样出现在屏幕上？", "How does a frame reach the display?"],
+    summary: ["沿一个 Surface 的缓冲看，先交接画面，再决定如何合成图层。", "Follow one Surface buffer through handoff and layer composition."],
+    refs: ["graphics", "queue", "surface", "hwc", "fences", "disp"],
+    rows: [
+      [["生产端", "Producer"],
+        {id: "app",title: ["应用渲染器", "App renderer"],sub: ["绘制窗口内容", "Draw window content"],detail: ["渲染器向 Surface 申请可写的图形缓冲，绘制完成后连同同步信息一起提交。", "A renderer requests a writable graphics buffer from a Surface and submits its work with synchronization information."]},
+        {id: "queue",title: "BufferQueue",sub: ["管理缓冲槽", "Manage buffer slots"],detail: ["生产者取出空闲缓冲并排队提交，消费者获取后再释放。Gralloc 按尺寸、格式与用途分配底层内存。", "A producer dequeues and queues buffers. A consumer acquires and releases them. Gralloc allocates memory using size, format and usage."],refs: ["queue"]}
+      ],
+      [["合成与显示", "Display"],
+        {id: "hwc",title: "Hardware Composer",sub: ["评估显示硬件能力", "Assess display capabilities"],detail: ["HWC 评估当前图层组合，确定哪些可以由显示硬件合成，哪些需要客户端先合成。", "HWC evaluates which layers display hardware can compose and which require prior client composition."],refs: ["hwc"]},
+        {id: "sf",title: "SurfaceFlinger",sub: ["汇总可见图层", "Collect visible layers"],detail: ["系统合成服务结合缓冲、位置、裁剪和层级，协调各显示屏的最终合成。", "This system compositor combines buffers with position, crop and ordering information for each display."],refs: ["surface"]}
+      ]
+    ],
+    edges: [
+      {from: "app",to: "queue",kind: "data",title: ["提交缓冲", "Queue buffer"],detail: ["queueBuffer 提交已绘制缓冲的引用及栅栏。消费者等写入完成后再读。", "queueBuffer submits a buffer reference with a fence. The consumer waits for writes to finish before reading."]},
+      {from: "queue",to: "app",kind: "reply",title: ["复用", "Reuse"],detail: ["dequeueBuffer 交给生产者一个可用槽，写入前须遵守释放栅栏。", "dequeueBuffer returns a slot. The producer must respect its release fence before writing."]},
+      {from: "queue",to: "sf",kind: "data",title: ["交接图层缓冲", "Layer buffer"],detail: ["图中合并了缓冲消费者和图层提交过程。图形缓冲可通过句柄共享，移交时可避免复制整帧。", "This view groups buffer consumption and layer submission. Shared graphics handles can avoid a full-frame copy."]},
+      {from: "sf",to: "hwc",kind: "control",title: ["提交图层", "Validate"],detail: ["SurfaceFlinger 把图层交给 HWC 评估，根据结果完成客户端合成，再提交显示。", "SurfaceFlinger asks HWC to validate layers, performs required client composition and presents the result."]},
+      {from: "hwc",to: "sf",kind: "reply",title: ["合成选择", "Composition type"],detail: ["硬件平面不足、缩放和混合能力等限制都可能改变合成选择。", "Plane availability, scaling and blending constraints can change the composition plan."]}
+    ],
+    notes: [
+      [["为什么同一块内存能反复用？", "Why can a buffer be reused?"],["队列管理谁持有缓冲，栅栏表示前一项读写何时完成。拿到句柄时仍可能需要等待，提前覆盖会破坏上一帧。", "The queue tracks ownership. A fence signals when preceding work is complete. Having a handle alone may still require waiting before overwriting a frame."]],
+      [["合成方式", "Composition"],["设备合成利用显示硬件处理图层。客户端合成通常用 GPU 先生成合成目标，二者可以出现在同一帧。", "Device composition uses display hardware. Client composition typically uses a GPU to prepare a target. Both can contribute to a frame."]],
+      [["Android 版本", "Android versions"],["Android 10 增加 ASurfaceControl 接口，原生客户端可以随事务提交缓冲和图层属性。图中概括缓冲交接关系。", "Android 10 added ASurfaceControl. Native clients can submit buffers and layer properties in transactions. The diagram abstracts that handoff."]],
+      [["设备形态", "Device forms"],["手机可只连接一个内屏。多屏设备要看每块屏幕的图层集合和显示能力，外接屏可镜像或独立显示。", "A phone can use one built-in display. Multi-display devices have per-display layer sets and capabilities. An external display can mirror or show independent content."]]
+    ]
+  },
+  camera: {
+    title: ["拍一帧，为什么会有两种结果？", "Why can one exposure have two outputs?"],
+    summary: ["左侧传拍摄设置，右侧区分图像和结果参数。图中假设会话同时配置了预览与取图目标。", "Capture settings travel down the left. Separate image buffers from metadata on the right. The example configures both preview and image targets."],
+    refs: ["cam2", "camhal", "camver", "cameraDevice", "graphics", "imageReader", "legacyCamera", "isp"],
+    rows: [
+      [["应用", "App"],
+        {id: "req",title: "Camera2",sub: ["设置参数与目标", "Settings and targets"],detail: ["应用在会话支持的输出中选择目标 Surface，创建 CaptureRequest。预览常使用重复请求。", "The app builds a CaptureRequest targeting configured Surfaces. Preview commonly uses repeating requests."],refs: ["cam2"]},
+        {id: "result",title: ["预览与取图", "Preview and images"],sub: "Surface / ImageReader",detail: ["预览可交给显示管线。应用若需要访问图像，可从 ImageReader 获取，用完及时关闭。", "A preview Surface feeds display. Apps can acquire images from ImageReader and should close them promptly."],refs: ["cam2", "imageReader"]}
+      ],
+      [["系统服务", "Service"],
+        {id: "service",title: "CameraService",sub: ["协调设备与会话", "Coordinate sessions"],detail: ["相机服务协调客户端使用相机，按已配置的流把拍摄任务交给设备会话。", "The camera service coordinates clients and submits work to the device session using configured streams."]},
+        {id: "out",title: ["输出流", "Output streams"],sub: ["按目标交付缓冲", "Deliver by target"],detail: ["不同流可以有不同的格式和大小。缓冲何时分配和交给 HAL 取决于缓冲管理方式。", "Streams can differ in size and format. Buffer management determines when buffers reach the HAL."]}
+      ],
+      [["设备", "Device"],
+        {id: "hal",title: "Camera HAL",sub: ["接收拍摄请求", "Accept capture requests"],detail: ["设备实现把请求变成硬件设置，按帧号回报结果。多个请求可以同时在管线中。", "The implementation turns requests into hardware settings and reports results by frame number. Multiple requests can be in flight."]},
+        {id: "isp",title: ["传感器与 ISP", "Sensor and ISP"],sub: ["曝光、读出、处理", "Expose, read and process"],detail: ["图像信号处理器可做去马赛克、降噪和颜色处理。实际步骤取决于硬件、目标格式与模式。", "An image signal processor can demosaic, reduce noise and process color. Steps depend on hardware, format and mode."]}
+      ]
+    ],
+    edges: [
+      {from: "req",to: "service",kind: "control",title: ["提交请求", "Capture"],detail: ["一次请求可选择一个或多个已配置的输出目标。", "A request may select one or more configured targets."]},
+      {from: "service",to: "req",kind: "reply",title: ["结果参数", "Metadata"],detail: ["CaptureResult 记录实际使用的曝光时间等信息，结果还可能分批到达。", "CaptureResult reports settings such as actual exposure time. Metadata can arrive in parts."]},
+      {from: "service",to: "hal",kind: "control",title: ["设置与流", "Settings"],detail: ["服务端把请求和对应输出流交给 HAL，设备处理后返回结果和缓冲。", "The service sends settings and output stream information to the HAL. The device returns results and buffers."]},
+      {from: "hal",to: "service",kind: "reply",title: ["帧号与状态", "Frame status"],detail: ["帧号关联请求及返回结果。图像可用时机与结果回调时机可能不同。", "The frame number associates a request with its results. Image availability and result callbacks can differ in time."]},
+      {from: "hal",to: "isp",kind: "control",title: ["配置采集", "Set capture"],detail: ["HAL 经厂商后端控制传感器和处理管线。", "The HAL configures the sensor and processing pipeline via the vendor backend."]},
+      {from: "isp",to: "out",kind: "data",title: ["填充缓冲", "Fill buffer"],detail: ["经过处理的像素写入输出缓冲，经 HAL 和相机框架归还目标流。", "Processed pixels fill output buffers returned through the HAL and framework to the target stream."]},
+      {from: "out",to: "result",kind: "data",title: ["交付图像", "Deliver image"],detail: ["目标各自消费缓冲。预览和拍照可用的组合受设备流配置限制。", "Each target consumes its buffers. The device limits supported combinations of preview and still outputs."]}
+    ],
+    notes: [
+      [["预览正常，为什么取图会停？", "Why can image acquisition stall?"],["如果应用一直持有已取出的图像，空闲缓冲会逐渐耗尽。先检查 Image 是否及时关闭，再检查流组合和相机错误。", "Holding acquired images exhausts free buffers. Check that each Image is closed promptly, then inspect stream combinations and camera errors."]],
+      [["从图像到屏幕", "From image to display"],["预览 Surface 消费图像后，画面还要经过图层合成和显示。拍摄结果回调本身无法证明屏幕已经显示这一帧。", "Preview still requires composition and display. A capture callback alone cannot confirm that the frame appeared on screen."]],
+      [["Android 版本", "Android versions"],["Android 5.0 引入 Camera2 并弃用旧 Camera API。Android 13 起相机 HAL 支持 AIDL。应用接口和厂商接口分别演进。", "Android 5.0 introduced Camera2 and deprecated the original Camera API. Android 13 added AIDL camera HAL support. App and vendor interfaces evolve separately."]],
+      [["设备形态", "Device forms"],["内置模组可能使用片上 ISP。接入外置 USB 摄像头时，设备可经 UVC 驱动和外置相机提供程序接入，能力以枚举结果为准。", "An internal module can use an on-chip ISP. An external USB camera can use a UVC driver and external camera provider. Check advertised capabilities."]]
+    ]
   }
 };
