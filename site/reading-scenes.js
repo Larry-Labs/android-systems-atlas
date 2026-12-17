@@ -313,5 +313,167 @@ export const scenes = {
       [["Android 版本", "Android versions"],["Android 5.0 引入 Camera2 并弃用旧 Camera API。Android 13 起相机 HAL 支持 AIDL。应用接口和厂商接口分别演进。", "Android 5.0 introduced Camera2 and deprecated the original Camera API. Android 13 added AIDL camera HAL support. App and vendor interfaces evolve separately."]],
       [["设备形态", "Device forms"],["内置模组可能使用片上 ISP。接入外置 USB 摄像头时，设备可经 UVC 驱动和外置相机提供程序接入，能力以枚举结果为准。", "An internal module can use an on-chip ISP. An external USB camera can use a UVC driver and external camera provider. Check advertised capabilities."]]
     ]
+  },
+  media: {
+    title: ["从一个 MP4 文件到一帧画面", "From an MP4 file to a frame"],
+    summary: ["以含有压缩视频轨的文件为例，图中选择解码到 Surface。", "Follow a compressed video track through a decoder configured for Surface output."],
+    refs: ["media", "extractor", "codec", "tvhal", "queue"],
+    rows: [
+      [["文件", "File"],
+        {id: "a",title: ["MP4 容器", "MP4 container"],sub: ["音轨与视频轨", "Audio and video tracks"],detail: ["文件组织多条轨道及时间信息。先查看视频轨格式以选择解码器。", "The container organizes tracks and timing information. The video format guides decoder selection."]},
+        {id: "b",title: "MediaExtractor",sub: ["分离轨道", "Demultiplex tracks"],detail: ["选择视频轨后依次读取压缩样本及显示时间戳，再推进到下一样本。", "Select a track, read a compressed sample and presentation time, then advance."],refs: ["extractor"]}
+      ],
+      [["播放管线", "Playback"],
+        {id: "c",title: "Surface",sub: ["接收解码图像", "Receive decoded frames"],detail: ["解码器作为图形缓冲生产者，消费者可以是显示管线。应用可控制输出缓冲是否送去渲染。", "A decoder produces graphics buffers for a consumer such as the display pipeline. The app can choose which outputs to render."]},
+        {id: "d",title: "MediaCodec",sub: ["解码视频", "Decode video"],detail: ["按媒体格式配置解码器。输出可受帧重排序影响，输入和输出的时刻并不相同。", "Configure a decoder for the track format. Frame reordering can affect output timing."],refs: ["media"]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "b",kind: "data",title: ["读取轨道", "Read track"],detail: ["容器给出各轨的格式与样本边界。", "The container describes track formats and sample boundaries."]},
+      {from: "b",to: "d",kind: "data",title: ["压缩样本与时间戳", "Samples and time"],detail: ["应用将一段压缩数据和对应的微秒时间戳送入解码器。", "The app queues encoded data with its timestamp in microseconds."]},
+      {from: "d",to: "c",kind: "data",title: ["交付画面", "Render frame"],detail: ["应用释放输出缓冲并选择渲染，Surface 才能接收该帧。", "Releasing an output buffer for rendering makes the frame available to the Surface."]}
+    ],
+    notes: [
+      [["画面解出来就该显示吗？", "When is a frame due?"],["显示时间戳给出媒体时间。播放器要把媒体时间换算成播放时钟上的时刻，并与音频进度协调。", "Presentation timestamps are in media time. A player maps them to a playback clock and coordinates video with audio."]],
+      [["结束条件", "End of stream"],["没有更多输入时提交结束标记，继续取出剩余输出直到看见输出结束标记。", "After marking the end of input, drain remaining frames until the decoder signals output end."]],
+      [["Android 版本", "Android versions"],["Android 5.0 加入异步 MediaCodec 回调。Android 6.0 增加 MediaSync，可协调音视频播放。", "Android 5.0 added asynchronous MediaCodec callbacks. Android 6.0 added MediaSync for coordinated playback."]],
+      [["设备形态", "Device forms"],["电视的直播信号还可能来自调谐器或 HDMI 输入，不能假设源头一定是文件。", "A TV can also receive a tuner or HDMI input. Its source may be a live signal."]]
+    ]
+  },
+  input: {
+    title: ["触摸屏幕之后，哪个窗口收到事件？", "Which window receives a touch?"],
+    summary: ["从左下角开始，跟踪一次触点按下。", "Start at the lower left and follow a finger touching the screen."],
+    refs: ["input", "input2", "sensor", "sensors", "tv"],
+    rows: [
+      [["系统与应用", "Dispatch"],
+        {id: "a",title: ["目标窗口", "Target window"],sub: ["接收 MotionEvent", "Receive MotionEvent"],detail: ["目标窗口收到事件后，应用的视图层次进一步决定由哪个控件处理。", "After a window receives an event the view hierarchy determines which control handles it."]},
+        {id: "b",title: "InputDispatcher",sub: ["选择目标窗口", "Select window"],detail: ["分发器结合触点位置、可触区域和窗口状态确定目标，向对应的输入通道发送事件。", "The dispatcher uses the touch point, touchable regions and window state to select a target input channel."]}
+      ],
+      [["事件读取", "Input"],
+        {id: "c",title: ["触摸驱动", "Touch driver"],sub: ["上报触点", "Report contacts"],detail: ["Linux 驱动把控制器报告转换为输入子系统的事件。一次触摸可由多个坐标、状态和同步事件组成。", "The Linux driver translates controller reports into input events. A touch can span coordinate, state and synchronization events."]},
+        {id: "d",title: "InputReader",sub: ["转换事件", "Translate events"],detail: ["EventHub 从 evdev 获取内核事件，InputReader 按设备配置进行分类和坐标转换。", "EventHub reads evdev events. InputReader applies device classification and coordinate transforms."]}
+      ]
+    ],
+    edges: [
+      {from: "c",to: "d",kind: "data",title: ["evdev 事件", "evdev events"],detail: ["经 EventHub 读取原始事件，按同步边界组织一次触点更新。", "EventHub reads raw events grouped by synchronization boundaries."]},
+      {from: "d",to: "b",kind: "data",title: ["指针事件", "Pointer event"],detail: ["转换后的事件携带动作、触点与时间信息。", "Translated events include actions, pointer information and timestamps."]},
+      {from: "b",to: "a",kind: "data",title: ["输入通道", "Input channel"],detail: ["触摸序列的目标通常从按下时开始确定。", "Target selection for a touch sequence usually begins at pointer down."]}
+    ],
+    notes: [
+      [["加速度数据也走这条路吗？", "What about acceleration?"],["加速度计的连续读数经 Sensors HAL 和传感器服务送给注册的监听者，接收者由订阅关系决定。", "Accelerometer readings travel through the Sensors HAL and sensor service to registered listeners. Subscriptions determine delivery."]],
+      [["排查偏移", "Offset touches"],["坐标错误先比对设备坐标范围、屏幕方向和映射关系。窗口正确但控件不响应时再看应用分发。", "For misplaced touches check device ranges, rotation and mapping. If the right window receives the event, inspect view dispatch."]],
+      [["Android 版本", "Android versions"],["Android 9 起后台应用接收连续传感器事件受到限制。这个规则针对传感器订阅。", "Android 9 restricted continuous sensor events for background apps. This rule concerns sensor subscriptions."]],
+      [["设备形态", "Device forms"],["电视遥控器常通过方向键移动焦点，按键目标依赖焦点窗口。触屏按下首先要看触点位置。", "TV remotes often use directional keys and a focused window. Touch targeting starts with the contact position."]]
+    ]
+  },
+  connectivity: {
+    title: ["连上 Wi-Fi，为什么还不能联网？", "Why can Wi-Fi have no internet access?"],
+    summary: ["上面观察网络状态，下面传送请求。连接管理服务向应用报告变化。", "Observe state above and follow the actual request below. Connectivity callbacks report changes to the app."],
+    refs: ["net", "transport", "tls", "wifi"],
+    rows: [
+      [["观察状态", "State"],
+        {id: "a",title: ["应用回调", "App callback"],sub: ["监听默认网络", "Watch default network"],detail: ["应用注册默认网络回调，收到可用、能力变化和失去网络等事件。回调中的 Network 标识一张网络。", "The app registers for default network changes, including availability, capability updates and loss. A Network identifies a particular network."]},
+        {id: "b",title: "ConnectivityManager",sub: ["提供连接信息", "Expose connectivity"],detail: ["系统暴露当前网络、能力与链路属性。传输类型说明如何接入，验证状态反映系统探测结果。", "The system exposes networks, capabilities and link properties. Transport describes access technology and validation reflects system probes."]}
+      ],
+      [["实际访问", "Traffic"],
+        {id: "c",title: ["应用套接字", "App socket"],sub: ["发起连接", "Connect"],detail: ["应用通过网络库打开连接，未显式指定网络的常规新连接通常使用应用默认网络。", "A library opens a connection. Ordinary new connections typically follow the app default unless bound explicitly."]},
+        {id: "d",title: ["网络接口", "Network interface"],sub: ["传输数据包", "Carry packets"],detail: ["系统依据路由转发流量，Wi-Fi 和蜂窝可以同时存在，也可能有 VPN 叠加。", "Routing directs traffic. Wi-Fi and cellular can coexist with a VPN overlay."]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "b",kind: "control",title: ["注册监听", "Register"],detail: ["注册的条件决定接收默认网络还是匹配请求的网络变化。", "Registration determines whether to observe the default or networks matching a request."]},
+      {from: "b",to: "a",kind: "reply",title: ["网络能力", "Capabilities"],detail: ["INTERNET 表示具备联网配置，VALIDATED 表示系统验证成功。", "INTERNET means configured internet access. VALIDATED indicates successful system validation."]},
+      {from: "a",to: "c",kind: "control",title: ["安排访问", "Schedule work"],detail: ["网络变化后，应用可以安排新的工作，仍要处理实际连接失败。", "An app can schedule new work after a change and must still handle connection failures."]},
+      {from: "c",to: "d",kind: "data",title: ["请求数据", "Request bytes"],detail: ["应用通过套接字发送数据，流量由内核网络栈和相应接口承载。", "The socket sends bytes through the kernel networking stack and the chosen interface."]}
+    ],
+    notes: [
+      [["为什么酒店网络需要登录？", "Why does hotel Wi-Fi need a sign-in?"],["设备可以关联到热点并获得地址，门户仍可能要求登录。即使验证成功，具体服务器也可能不可达。", "A hotspot can assign an address before its captive portal grants access. Even validation cannot guarantee a particular server is reachable."]],
+      [["切换网络", "Handover"],["默认网络变更后，要按 Network 区分新旧连接。旧套接字可能随原网络断开。", "Distinguish old and new connections by Network. Existing sockets may fail when the old network disappears."]],
+      [["Android 版本", "Android versions"],["Android 7.0 引入默认网络回调。Android 8.0 起可在 onAvailable 之后等待能力和链路回调，避免同步查询的竞态。", "Android 7.0 added default network callbacks. From Android 8.0 wait for capability and link callbacks after onAvailable to avoid races."]],
+      [["设备形态", "Device forms"],["仅 Wi-Fi 平板可能没有蜂窝回退路径。双连接手机也应检查实际默认网络。", "Wi-Fi-only tablets may lack cellular fallback. On a phone with both transports check the actual default network."]]
+    ]
+  },
+  telephony: {
+    title: ["有蜂窝信号，就能拿到位置吗？", "Does cellular service guarantee a location?"],
+    summary: ["两列分别追踪蜂窝注册状态和位置更新。两边的权限、回调与数据来源各自独立。", "Follow service state on the left and location updates on the right. Each has its own permissions, callbacks and sources."],
+    refs: ["sim", "sims", "callstate", "telelisten", "gpsmanager", "loc", "gps", "radio"],
+    flow: false,
+    rows: [
+      [["应用", "App"],
+        {id: "a",title: ["蜂窝状态监听", "Service listener"],sub: ["关注指定订阅", "Watch a subscription"],detail: ["使用 TelephonyCallback.ServiceStateListener 观察注册等状态，先确认权限和对应的订阅。", "Use TelephonyCallback.ServiceStateListener to observe registration state for the intended subscription with the required permissions."]},
+        {id: "b",title: ["位置监听", "Location listener"],sub: ["接收位置更新", "Receive locations"],detail: ["应用按精度需求和使用场景申请定位权限，处理回调中的位置和精度。", "The app requests location permissions for its use case and reads accuracy alongside position."]}
+      ],
+      [["框架入口", "Framework"],
+        {id: "c",title: "TelephonyManager",sub: ["订阅与服务状态", "Subscription state"],detail: ["可用 createForSubscriptionId 关联具体订阅。底层无线电服务负责与调制解调器交互。", "Use createForSubscriptionId to scope the manager. Radio services handle modem interactions."]},
+        {id: "d",title: "LocationManager",sub: ["选择位置提供者", "Choose a provider"],detail: ["系统可通过卫星定位或网络等提供者获得位置，可用性取决于设备和设置。", "Providers can use satellites or network information. Availability depends on hardware and settings."]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "c",kind: "control",title: ["注册监听", "Register"],detail: ["应用指定回调及执行器，选择相应订阅。", "Register a callback and executor for the intended subscription."]},
+      {from: "c",to: "a",kind: "reply",title: ["注册状态", "Service"],detail: ["运营商注册状态无法单独证明数据网络可用。", "Registration alone cannot confirm working data service."]},
+      {from: "b",to: "d",kind: "control",title: ["请求更新", "Request"],detail: ["请求提供者、间隔等条件，系统仍会检查权限。", "Select a provider and interval subject to permission checks."]},
+      {from: "d",to: "b",kind: "reply",title: ["位置与精度", "Location"],detail: ["定位精度和更新时间取决于提供者与权限。", "Provider and permission affect accuracy and delivery."]},
+      {from: "a",to: "b",kind: "relation",title: ["同一应用", "Same app"],detail: ["一个应用可以同时订阅两种信息。水平线只表示观察者的归属。", "One app can subscribe to both kinds of information. The horizontal link denotes common ownership."]}
+    ],
+    notes: [
+      [["双卡时先看什么？", "What matters on a dual-SIM phone?"],["先确定订阅 ID，再看该订阅的状态。默认数据订阅和负责语音的订阅可能不同。", "Identify the subscription ID before interpreting state. Default data and voice subscriptions can differ."]],
+      [["定位权限", "Location access"],["即使设备能精确定位，用户只授予大致位置时，应用得到的位置也会受限。", "Even capable hardware can yield approximate locations when the user grants only coarse access."]],
+      [["Android 版本", "Android versions"],["Android 12 弃用 PhoneStateListener，新代码按事件实现 TelephonyCallback 接口。", "Android 12 deprecated PhoneStateListener. New code implements the relevant TelephonyCallback interfaces."]],
+      [["设备形态", "Device forms"],["仅 Wi-Fi 平板也可能有卫星定位硬件。分别检查蜂窝能力和位置提供者。", "A Wi-Fi-only tablet may still have satellite positioning. Check telephony features and location providers independently."]]
+    ]
+  },
+  power: {
+    title: ["熄屏之后，系统何时能挂起？", "When can a screen-off system suspend?"],
+    summary: ["图中跟踪一次保持唤醒的请求。左边是客户端，右边是尝试挂起的线程。", "Follow a request to stay awake. Clients are on the left and suspend coordination is on the right."],
+    refs: ["suspend", "doze", "autoPower"],
+    flow: false,
+    rows: [
+      [["用户空间", "Userspace"],
+        {id: "a",title: ["唤醒锁客户端", "Wake lock client"],sub: ["保护有限的工作", "Keep work running"],detail: ["需要保持 CPU 工作的一段任务可以持有部分唤醒锁。完成后要及时释放。", "A task can hold a partial wake lock while it needs the CPU. Release it promptly when finished."]},
+        {id: "b",title: "SystemSuspend",sub: ["协调挂起", "Coordinate suspend"],detail: ["服务维护阻止挂起的计数，并通过内核唤醒计数接口缩小检查与挂起之间的竞态。", "The service tracks suspend blockers and uses the kernel wakeup count protocol to guard against races."]}
+      ],
+      [["内核", "Kernel"],
+        {id: "c",title: ["唤醒源", "Wakeup source"],sub: ["例如唤醒中断", "For example an IRQ"],detail: ["可唤醒设备的事件由硬件、驱动及内核共同处理。", "Hardware, drivers and the kernel handle wake-capable events."]},
+        {id: "d",title: ["内核电源管理", "Kernel power manager"],sub: ["尝试挂起设备", "Attempt suspend"],detail: ["内核检查待处理的唤醒和设备状态，尝试进入支持的低功耗状态。", "The kernel checks pending events and device state before attempting a supported low-power state."]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "b",kind: "control",title: ["持有与释放", "Hold and release"],detail: ["这里合并框架层的唤醒锁管理。最后一把相关锁释放后才可能继续。", "Framework lock management is grouped here. The last relevant blocker must clear before proceeding."]},
+      {from: "b",to: "d",kind: "control",title: ["尝试挂起", "Suspend"],detail: ["服务读取并回写 wakeup_count，检查通过后向内核请求挂起。", "The service reads and writes back wakeup_count before requesting suspend."]},
+      {from: "c",to: "d",kind: "reply",title: ["唤醒事件", "Wakeup"],detail: ["检查期间出现唤醒事件可能使本次挂起失败。", "A wakeup during the check can abort this attempt."]},
+      {from: "d",to: "b",kind: "reply",title: ["唤醒计数", "Wake count"],detail: ["计数发生变化时服务需要重试。", "The service needs to retry if the count changes."]}
+    ],
+    notes: [
+      [["为什么后台工作也被延后？", "Why might background work wait?"],["Doze 会限制网络和后台任务并安排维护窗口。挂起关注处理器和设备能否进入低功耗状态，两者可以同时影响任务。", "Doze restricts networking and jobs and schedules maintenance windows. Suspend concerns processor and device power states. Both affect work."]],
+      [["定位耗电", "Investigating drain"],["比较长时间持有的锁与频繁唤醒的来源，前者阻止睡眠，后者打断睡眠。", "Compare long-held locks with repeated wakeups. One prevents sleep and the other interrupts it."]],
+      [["Android 版本", "Android versions"],["Android 6.0 引入 Doze。Android 10 用 SystemSuspend 服务接替 libsuspend 的相关职责。", "Android 6.0 introduced Doze. Android 10 moved suspend coordination from libsuspend to SystemSuspend."]],
+      [["设备形态", "Device forms"],["车载系统还会处理车辆电源状态请求，熄灭显示屏和车辆请求关机是不同事件。", "Automotive systems also handle vehicle power-state requests. Display blanking and vehicle shutdown requests are separate events."]]
+    ]
+  },
+  storage: {
+    title: ["重启后，为什么闹钟可以先响？", "How can an alarm ring before the first unlock?"],
+    summary: ["以启用文件级加密的设备为例。左右两列表示同一用户解锁前后的可用数据。", "With file-based encryption, compare access before and after one user unlocks."],
+    refs: ["fp", "fbe", "storage", "headless"],
+    rows: [
+      [["应用", "App"],
+        {id: "a",title: ["直接启动组件", "Direct Boot component"],sub: ["感知锁定状态", "Direct Boot aware"],detail: ["声明可在 Direct Boot 运行的组件可以在用户解锁前响应锁定启动完成广播。", "A Direct Boot aware component can receive the locked boot completed broadcast before user unlock."]},
+        {id: "b",title: ["解锁后任务", "After unlock"],sub: ["恢复用户功能", "Restore user features"],detail: ["收到解锁通知后可以继续读取需要用户凭据的数据。", "After unlock, tasks can resume access to credential-encrypted data."]}
+      ],
+      [["存储", "Storage"],
+        {id: "c",title: ["设备加密区 · DE", "Device encrypted"],sub: ["存放启动所需数据", "Essential startup data"],detail: ["通过设备保护存储上下文访问。例如保存闹钟运行必需的最少配置。", "Use a device-protected storage context for minimal startup state such as the next alarm."]},
+        {id: "d",title: ["凭据加密区 · CE", "Credential encrypted"],sub: ["默认应用私有数据", "Default app data"],detail: ["默认私有存储受用户凭据保护，该用户首次解锁后才能访问。", "Default private storage becomes available after that user first unlocks."]}
+      ]
+    ],
+    edges: [
+      {from: "c",to: "a",kind: "data",title: ["读取必要配置", "Read essentials"],detail: ["组件只能使用启动阶段已经可访问的数据及服务。", "Use only the data and services available at this stage."]},
+      {from: "a",to: "b",kind: "control",title: ["用户解锁", "User unlock"],detail: ["系统发送解锁事件，应用可恢复完整功能。", "The system signals unlock so the app can restore full functionality."]},
+      {from: "d",to: "b",kind: "data",title: ["访问用户数据", "User data"],detail: ["首次解锁后再次锁屏通常仍能访问该用户的 CE 数据，直到用户停止或重启。", "After first unlock, ordinary screen relocking generally leaves CE accessible until the user stops or the device restarts."]}
+    ],
+    notes: [
+      [["文件可解密就能随便读吗？", "Does decryption grant access?"],["解密解决数据何时可用。应用沙箱和共享存储访问规则还决定哪个应用可读。", "Encryption governs availability. App isolation and shared storage access rules also determine who may read a file."]],
+      [["数据取舍", "What to store"],["把闹钟时间与完整私人日程分开，只把启动前必要的数据放在 DE。", "Separate the alarm time from private calendar details. Keep only required startup state in DE."]],
+      [["Android 版本", "Android versions"],["Android 7.0 引入文件级加密和 Direct Boot。搭载 Android 10 或更高版本出厂的设备须使用文件级加密。", "Android 7.0 introduced file-based encryption and Direct Boot. Launching with Android 10 or higher requires file-based encryption."]],
+      [["设备形态", "Device forms"],["车载多用户环境可能有独立的前台用户与后台系统用户，解锁状态要按用户判断。", "In a multi-user car the foreground user and background system user can differ. Check unlock state per user."]]
+    ]
   }
 };
