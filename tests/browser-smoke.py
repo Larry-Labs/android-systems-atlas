@@ -68,7 +68,7 @@ for _ in range(20):
 check('Search navigates to audio and closes dialog', '!!document.querySelector("#audio-flow") && !document.querySelector("#search-dialog").open')
 check('Data paths animate by default', 'document.querySelectorAll(".map-particle").length > 0 && !document.querySelector(".control .map-particle,.reply .map-particle")')
 browser('click', '[data-flow-action="play"]')
-check('Pause stops motion without removing diagram', '!document.querySelector(".map-particle") && document.querySelectorAll(".map-node").length === 21')
+check('Pause stops motion without removing diagram', '!document.querySelector(".map-particle") && document.querySelectorAll("#audio-flow .map-node").length === 21 && document.querySelectorAll("[data-scene-node]").length === 12')
 browser('click', '[data-map-node="ring"]')
 check('Node click exposes driver detail', 'document.querySelector("[data-map-node=ring]").getAttribute("aria-pressed") === "true" && document.querySelector("#diagram-popover .diagram-popover-body").textContent.includes("underrun")')
 evaluate('window.scrollTo(0, 320)')

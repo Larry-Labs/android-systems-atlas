@@ -186,5 +186,70 @@ export const scenes = {
       [["Android 版本", "Android versions"],["从 Android 12 起，首发且使用 5.10 或更高内核的设备须采用 GKI。核对设备还要看首发版本和内核分支。", "Starting with Android 12, devices launching with kernel 5.10 or higher must ship GKI. Check launch version and kernel branch."]],
       [["设备形态", "Device forms"],["板载触控器与外接 USB 相机需要不同的驱动和用户态接口。GKI 允许产品把硬件差异留在模块中。", "An integrated touch controller and a USB camera require different drivers and userspace interfaces. GKI allows product-specific support in modules."]]
     ]
+  },
+  trackBuffer: {
+    title: ["write() 返回时，声音到哪了？", "How far did the samples get when write() returned?"],
+    summary: ["普通流式播放中，左侧交接样本，右侧共享读写位置。这个缓冲位于应用与音频服务之间。", "For streaming playback the left side transfers frames. The right side tracks positions shared by the app and audio service."],
+    refs: ["track", "buf", "libaudio", "inputstream"],
+    rows: [
+      [["应用端", "App"],
+        {id: "client",title: "AudioTrack",sub: ["写入可用区间", "Fill available frames"],detail: ["原生客户端通过 obtainBuffer 取得连续空间，复制一段 PCM，再用 releaseBuffer 提交。一次写入可能分为几段。", "The native client obtains a contiguous span, copies PCM and releases it. One write can take several spans."],refs: ["track"]},
+        {id: "rear",title: "mRear",sub: ["写端发布位置", "Published write position"],detail: ["写端把已提交的末尾位置写入共享控制块。读取端由此知道哪些帧可以安全读取。", "The client publishes the end of committed data in the shared control block so the reader can see available frames."],refs: ["buf"]}
+      ],
+      [["服务端", "Service"],
+        {id: "mix",title: "AudioFlinger",sub: ["消费音轨缓冲", "Consume track frames"],detail: ["普通混音线程从各条就绪音轨取帧并混音。读完一段后，服务端释放这部分缓冲，设备可能仍在播放更早的样本。", "The normal mixer takes frames from ready tracks. It releases consumed spans while older samples may still be playing on the device."],refs: ["buf", "inputstream"]},
+        {id: "front",title: "mFront",sub: ["读端释放位置", "Released read position"],detail: ["该位置记录音轨中已经消费到哪里。硬件的播放时间戳还需从输出路径获得。", "This tracks consumption at the track boundary. Hardware presentation timestamps come from further downstream."],refs: ["buf"]}
+      ]
+    ],
+    edges: [
+      {from: "client",to: "rear",kind: "control",title: ["提交位置", "Commit"],detail: ["提交时更新 mRear，使新数据对读端可见。", "Updating mRear on release publishes new frames to the reader."]},
+      {from: "client",to: "mix",kind: "data",title: ["共享 PCM 帧", "Shared PCM"],detail: ["服务端从同一块音轨内存读样本。应用每次写入无需再以 Binder 事务搬运这些帧。", "The server reads the same shared track memory. Each write can publish samples without sending those frames in a Binder transaction."]},
+      {from: "mix",to: "front",kind: "reply",title: ["释放区间", "Release"],detail: ["读完的空间可以重复使用。服务端在满足唤醒条件时通知等待者。", "Consumed space can be reused. The server wakes waiters when wake conditions are met."]},
+      {from: "front",to: "rear",kind: "relation",title: ["计算占用量", "Occupancy"],detail: ["正常运行时，用写位置减读位置得到已提交且未消费的帧数。环形地址还要处理回绕。", "During normal playback the write position minus the read position gives queued frames. Addressing handles wraparound separately."]}
+    ]
+  },
+  routePath: {
+    title: ["从扬声器切到耳机，谁决定去向？", "Who selects the output when a headset connects?"],
+    summary: ["以媒体播放为例。上排查询输出，下排决定并应用连接。设备变化时，系统会重新评估路由。", "In media playback the top row queries an output. The bottom row selects and applies a route. A device change triggers reassessment."],
+    refs: ["flinger", "aps", "apm", "policy", "device", "aidlpatch", "halfmq", "track"],
+    flow: false,
+    rows: [
+      [["创建音轨", "New track"],
+        {id: "flinger",title: "AudioFlinger",sub: ["请求匹配的输出", "Request an output"],detail: ["创建音轨时，AudioFlinger 经 AudioSystem 查询匹配用途、格式和输出标志的输出句柄。已有输出有时可以复用。", "When creating a track, AudioFlinger queries AudioSystem for a compatible output handle using attributes, format and flags. An existing output can be reused."],refs: ["flinger"]},
+        {id: "aps",title: "AudioPolicyService",sub: ["接收策略请求", "Policy service entry"],detail: ["在服务入口检查请求与调用身份，协调访问策略管理器。设备连接事件也能触发策略重评。", "The service checks requests and caller identity and coordinates access to the policy manager. A connection event can also trigger reevaluation."],refs: ["aps"]}
+      ],
+      [["设备选路", "Routing"],
+        {id: "patch",title: "Audio patch",sub: ["连接端口配置", "Connect port configs"],detail: ["在 AIDL 示例中，框架与 HAL 通过端口配置和 patch 描述源、接收端之间的连接。它可以随路由变化而更新。", "The framework and AIDL HAL use port configurations and a patch to express a connection between sources and sinks. Routing changes may update it."],refs: ["halfmq", "aidlpatch"]},
+        {id: "manager",title: "AudioPolicyManager",sub: ["选输出与设备", "Select output and device"],detail: ["依据音频属性、可用设备、策略和输出能力选择路径。接入耳机只改变可选集合，实际选择还受用途和策略限制。", "Selection uses audio attributes, available devices, policy and output capabilities. A new headset is a candidate subject to use and policy."],refs: ["apm", "policy"]}
+      ]
+    ],
+    edges: [
+      {from: "flinger",to: "aps",kind: "control",title: ["查询输出", "Query output"],detail: ["createTrack 通过 AudioSystem 发起 getOutputForAttr 请求，携带用途等条件。", "createTrack calls getOutputForAttr through AudioSystem with usage and other constraints."],refs: ["flinger"]},
+      {from: "aps",to: "flinger",kind: "reply",title: ["输出句柄", "Output handle"],detail: ["成功后返回的句柄让服务端定位输出线程。路由变化时还可能需要重新创建音轨。", "The returned handle identifies an output thread. Some route changes can require track recreation."],refs: ["flinger", "track"]},
+      {from: "aps",to: "manager",kind: "control",title: ["评估策略", "Evaluate policy"],detail: ["服务把有效请求交给策略管理器，设备连接状态变化也可引起重新选路。", "The service passes validated requests to the manager. A change in device availability can also cause rerouting."]},
+      {from: "manager",to: "patch",kind: "control",title: ["应用路由", "Apply route"],detail: ["输出设备发生变化时，策略侧通过客户端接口请 AudioFlinger 更新连接，必要时调用 HAL。", "For a changed output device the policy side requests a patch update through its client interface to AudioFlinger and the HAL when needed."],refs: ["apm"]},
+      {from: "flinger",to: "patch",kind: "control",title: ["建立或更新连接", "Create or update"],detail: ["打开输出流和端口间的连接有各自的生命周期。设备切换不要求应用每次重新调用 play()。", "Output streams and port connections have separate lifetimes. An app need not call play() again on every route change."]}
+    ]
+  },
+  capture: {
+    title: ["录音时，样本朝哪个方向走？", "Which way do samples travel during recording?"],
+    summary: ["以获得录音权限的普通麦克风录音为例，从左下角沿绿色箭头读到应用。", "Follow ordinary microphone capture with permission granted, starting at the lower left."],
+    refs: ["record", "mic", "routing", "inputstream"],
+    rows: [
+      [["系统与应用", "System & app"],
+        {id: "app",title: "AudioRecord",sub: ["应用取走样本", "Read captured samples"],detail: ["应用配置音源和格式，调用 startRecording() 开始采集，循环 read() 并处理实际返回的样本数。", "The app sets a source and format, starts recording and calls read() in a loop, handling the actual amount returned."],refs: ["record"]},
+        {id: "thread",title: "RecordThread",sub: ["服务端分发", "Distribute input"],detail: ["普通录音线程读取输入流，并按各录音轨的配置分发，必要时进行格式转换。", "The ordinary recording thread reads an input stream and distributes data to record tracks, converting formats as needed."],refs: ["inputstream"]}
+      ],
+      [["采集端", "Capture"],
+        {id: "mic",title: ["麦克风与前端", "Microphone"],sub: ["采集并数字化", "Capture and digitize"],detail: ["内置麦克风及采集电路把声音转换为数字样本，具体处理和通道数取决于硬件。", "The microphone and front end produce digital samples. Hardware determines channel count and processing."]},
+        {id: "hal",title: ["输入 HAL", "Input HAL"],sub: ["读取设备输入", "Read device input"],detail: ["输入流把设备端的音频提供给框架。不同的输入设备可有不同的底层驱动。", "An input stream provides device audio to the framework. Different devices may use different drivers."]}
+      ]
+    ],
+    edges: [
+      {from: "mic",to: "hal",kind: "data",title: ["采集样本", "Input samples"],detail: ["在本例中，硬件通过采集驱动和厂商后端提供样本。", "In this example capture drivers and the vendor backend supply hardware samples."]},
+      {from: "hal",to: "thread",kind: "data",title: ["输入流", "Input stream"],detail: ["系统通过输入流接口读取录音数据，具体传输方式与 HAL 接口有关。", "The system reads captured data through the input stream interface. Transport depends on the HAL."]},
+      {from: "thread",to: "app",kind: "data",title: ["录音缓冲", "Record buffer"],detail: ["应用要及时读走样本，避免缓冲空间耗尽而丢帧。", "The app should read promptly to avoid losing frames when the buffer fills up."]},
+      {from: "app",to: "thread",kind: "control",title: ["启动采集", "Start capture"],detail: ["系统还检查录音权限和并发政策。即使录音在运行，也可能因另一音源优先而收到静音。", "Permission and concurrency policy apply. A running recorder can receive silence if another capture has priority."],refs: ["mic", "record"]}
+    ]
   }
 };

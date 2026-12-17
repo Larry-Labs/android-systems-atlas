@@ -45,3 +45,17 @@ export function readingPage(domain, header, t) {
     <nav class="article-nav-links" aria-label="${t('本页章节','Article sections')}">${sections.map(([key,name]) =>
       `<button data-scroll="${key}">${name}</button>`).join('')}</nav></aside></div></div>`;
 }
+
+export function audioExtras(t) {
+  const section = id => `<section id="${id}">${sceneFigure(id,scenes[id],t)}${references(scenes[id].refs)}</section>`;
+  return `${section('trackBuffer')}
+    <p>${t('假设缓冲可容纳 960 帧，已提交 720 帧、已取走 480 帧。此刻排队 240 帧，还有 720 帧可写。按 48 kHz 算，排队的样本相当于 5 ms 音频，下游还有混音和设备缓冲。','A 960-frame buffer with 720 frames committed and 480 consumed holds 240 queued frames and has room for 720 more. At 48 kHz those queued samples span 5 ms. Mixing and device buffering still follow.')}</p>
+    ${section('routePath')}${section('capture')}
+    <section id="paths"><h2>${t('哪些条件会改变播放路径？','What changes the playback path?')}</h2>
+    ${compare([
+      [['蓝牙耳机 · A2DP','Bluetooth · A2DP'],['音源 → 协商的编码器 → 蓝牙链路 → 耳机解码。两端协商共同支持的编码格式。这里讨论经典蓝牙媒体播放，通话和 LE Audio 另有协议。','Source → negotiated encoder → Bluetooth link → headset decoder. Both ends need a common codec. This example covers classic media playback. Calls and LE Audio use different profiles.']],
+      [['低延迟 · AAudio','Low latency · AAudio'],['设备支持且获准使用 MMAP 时，独占模式允许客户端直接写映射缓冲，共享模式由服务端混音器写入。使用 AAudio 也可能回退到普通路径。','On a supported MMAP path an exclusive client can write the mapped buffer directly. In shared mode the service mixer writes it. AAudio can also fall back to a conventional path.']],
+      [['压缩卸载 · Offload','Compressed offload'],['应用提交压缩帧 → 平台解码 → 设备输出。要看格式、音频属性和设备能力。显式请求卸载时，配置不支持可能导致音轨创建失败。','Encoded frames → platform decoder → device. Format, audio attributes and device capabilities matter. An explicit offload request can fail at track creation on an unsupported configuration.']]
+    ],t)}
+    ${references(['btcodec','aaudio','aaud2','offload'])}</section>`;
+}

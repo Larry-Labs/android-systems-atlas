@@ -31,7 +31,25 @@ const readingSources = {
   gki: {title: "Generic Kernel Image (GKI) project", url: "https://source.android.com/docs/core/architecture/kernel/generic-kernel-image"},
   kmi: {title: "Maintain a stable kernel module interface", url: "https://source.android.com/docs/core/architecture/kernel/stable-kmi"},
   input: {title: "Input", url: "https://source.android.com/docs/core/interaction/input"},
-  cameraDevice: {title: "External USB cameras", url: "https://source.android.com/docs/core/camera/external-usb-cameras"}
+  cameraDevice: {title: "External USB cameras", url: "https://source.android.com/docs/core/camera/external-usb-cameras"},
+  track: {title: "AudioTrack.cpp · master", url: "https://android.googlesource.com/platform/frameworks/av/+/master/media/libaudioclient/AudioTrack.cpp"},
+  buf: {title: "AudioTrackShared.cpp · master", url: "https://android.googlesource.com/platform/frameworks/av/+/master/media/libaudioclient/AudioTrackShared.cpp"},
+  libaudio: {title: "AudioTrack", url: "https://developer.android.com/reference/android/media/AudioTrack"},
+  inputstream: {title: "services/audioflinger/Threads.cpp - platform/frameworks/av - Git at Google", url: "https://android.googlesource.com/platform/frameworks/av/+/refs/heads/main/services/audioflinger/Threads.cpp"},
+  flinger: {title: "AudioFlinger.cpp · main", url: "https://android.googlesource.com/platform/frameworks/av/+/refs/heads/main/services/audioflinger/AudioFlinger.cpp"},
+  aps: {title: "AudioPolicyInterfaceImpl.cpp · main", url: "https://android.googlesource.com/platform/frameworks/av/+/refs/heads/main/services/audiopolicy/service/AudioPolicyInterfaceImpl.cpp"},
+  apm: {title: "AudioPolicyManager.cpp · main", url: "https://android.googlesource.com/platform/frameworks/av/+/refs/heads/main/services/audiopolicy/managerdefault/AudioPolicyManager.cpp"},
+  policy: {title: "Configure audio policies", url: "https://source.android.com/docs/core/audio/implement-policy"},
+  device: {title: "AudioDeviceCallback", url: "https://developer.android.com/reference/android/media/AudioDeviceCallback"},
+  aidlpatch: {title: "AIDL and HIDL Audio HAL comparison", url: "https://source.android.com/docs/core/audio/aidl-hidl-comp"},
+  halfmq: {title: "AIDL Audio HAL", url: "https://source.android.com/docs/core/audio/aidl-implement"},
+  record: {title: "AudioRecord", url: "https://developer.android.com/reference/android/media/AudioRecord"},
+  mic: {title: "Concurrent capture", url: "https://source.android.com/docs/core/audio/concurrent"},
+  routing: {title: "Audio HAL", url: "https://source.android.com/docs/core/audio/implement"},
+  btcodec: {title: "Bluetooth services", url: "https://source.android.com/docs/core/connect/bluetooth/services"},
+  aaudio: {title: "AAudio and MMAP", url: "https://source.android.com/docs/core/audio/aaudio"},
+  aaud2: {title: "Low latency audio", url: "https://developer.android.com/games/sdk/oboe/low-latency-audio"},
+  offload: {title: "AudioTrack.Builder", url: "https://developer.android.com/reference/android/media/AudioTrack.Builder"}
 };
 
 export function sourcesFor(keys) {
