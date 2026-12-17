@@ -1,4 +1,4 @@
-import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=2783816f8bd3';
+import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=6d5ccde311fa';
 import { handleScene, observeScenes } from './scene.js?v=8373cd05480d';
 import { renderHypervisorScenarios, handleScenarioHelp } from './hypervisor-scenarios.js?v=2d23733827b1';
 import { closeDiagramPopover } from './diagram-popover.js?v=655201ea9200';
@@ -11,13 +11,13 @@ import { createTermPopover } from './term-popover.js?v=a585f6a60181';
 import { glossary, findTerms } from './glossary.js?v=2ae5f7455fae';
 import {domains, groups, layers, sources, audioSources} from './data.js?v=abffea7540fa';
 import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
-import {question,continueReading,bindChapters} from './navigation.js?v=7ced50b13a08';
+import {question,matchesDomain,continueReading,bindChapters} from './navigation.js?v=8c6d0d64261c';
 import {changeSize} from './diagram-fit.js?v=6972720f0273';
 let unbindChapters, stopScenes;
 let lang = 'zh';
 try { lang = localStorage.getItem('atlas-language') === 'en' ? 'en' : 'zh'; } catch { /* Storage is optional; reading works without it. */ }
 let selectedLayer = null;
-const appMeta = { version: '0.1.1', status: 'preview', updated: '2026-12-17' };
+const appMeta = { version: '0.2.0', status: 'preview', updated: '2026-12-17' };
 const $ = s => document.querySelector(s);
 const t = (zh,en) => lang === 'zh' ? zh : en;
 const v = p => p[lang];
@@ -172,7 +172,7 @@ function render(preserveScroll=false){unbindChapters?.();stopScenes?.();closeDia
 function closeMenu(){document.body.classList.remove('nav-open');$('#scrim').hidden=true;$('#menu-button')?.setAttribute('aria-expanded','false');}
 function searchResults(query='') {
  const q=query.trim().toLowerCase();
- const list=domains.filter(d=>[d.title.zh,d.title.en,question(d.id,(zh,en)=>zh+" "+en),...d.terms].join(' ').toLowerCase().includes(q));
+ const list=domains.filter(d=>matchesDomain(d,q));
  const terms=q?findTerms(q):[];
  const domainHTML=list.length?`<div class="results-caption">${list.length} ${t('个匹配领域','matching domains')}</div>${list.map(d=>`<a class="search-result" href="#/domain/${d.id}">${icon(d.icon)}<span><strong>${v(d.title)}</strong><small>${d.terms.join(' · ')}</small></span>${arrow()}</a>`).join('')}`:'';
  const termHTML=terms.length?`<div class="results-caption">${t('术语解释','GLOSSARY')} · ${terms.length}</div>${terms.map(item=>`<button class="search-result term-search-result" data-term="${item.id}" aria-haspopup="dialog">${icon('book')}<span><strong>${item.term} · ${v(item.name)}</strong><small>${item.full}</small></span>${arrow()}</button>`).join('')}`:'';
@@ -181,7 +181,7 @@ function searchResults(query='') {
 function openSearch(){closeDiagramPopover();termPopover.close();searchResults();$('#search-input').value='';$('#search-dialog').showModal();$('#search-input').focus();}
 document.addEventListener('click',e=>{
  const target=e.target.closest('button,a,[data-hyper-node],[data-hyper-edge],[data-scenario-help],[data-scene-node],[data-scene-edge]');if(!target)return;
- if(target.closest('.chapter-next')&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey) {
+ if(target.closest('.chapter-next,.foundation-route,#mechanism a[href^="#/domain/"]')&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey) {
    history.replaceState({...history.state,readingAt:scrollY,sourceChapter:location.hash},'');
  }
  if(target.matches('.skip')){e.preventDefault();$('#main').focus({preventScroll:true});window.scrollTo(0,0);return;}
@@ -210,7 +210,7 @@ document.addEventListener('click',e=>{
  if(target.tagName==='A'&&target.getAttribute('href')?.startsWith('#/')){document.querySelectorAll('dialog[open]').forEach(d=>d.close());closeMenu();}
 });
 $('#scrim').addEventListener('click',closeMenu);
-document.addEventListener('input',e=>{if(e.target.id==='search-input')searchResults(e.target.value);if(e.target.id==='glossary-filter'||e.target.id==='term-domain'){glossaryQuery=$('#glossary-filter').value;glossaryDomain=$('#term-domain').value;$('#glossary-list').innerHTML=termCards(glossaryQuery);$('#glossary-count').textContent=`${glossaryEntries(glossaryQuery).length} / ${glossary.length} ${t('条术语','terms')}`;}if(e.target.id==='domain-filter'){const q=e.target.value.toLowerCase().trim();const ds=domains.filter(d=>[d.title.zh,d.title.en,question(d.id,(zh,en)=>zh+" "+en),...d.terms].join(' ').toLowerCase().includes(q));$('#domain-list').innerHTML=domainGroups(ds);$('#domain-count').textContent=`${ds.length} ${t('个领域','domains')}`;}});
+document.addEventListener('input',e=>{if(e.target.id==='search-input')searchResults(e.target.value);if(e.target.id==='glossary-filter'||e.target.id==='term-domain'){glossaryQuery=$('#glossary-filter').value;glossaryDomain=$('#term-domain').value;$('#glossary-list').innerHTML=termCards(glossaryQuery);$('#glossary-count').textContent=`${glossaryEntries(glossaryQuery).length} / ${glossary.length} ${t('条术语','terms')}`;}if(e.target.id==='domain-filter'){const q=e.target.value.toLowerCase().trim();const ds=domains.filter(d=>matchesDomain(d,q));$('#domain-list').innerHTML=domainGroups(ds);$('#domain-count').textContent=`${ds.length} ${t('个领域','domains')}`;}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();openSearch();}});
 window.addEventListener('hashchange',()=>{
  render();

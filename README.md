@@ -23,14 +23,15 @@
   <a href="#参与贡献">参与贡献</a>
 </p>
 
-> **当前阶段：公开预览。** 网站提供中英双语切换、架构全景、术语查询和 18 个技术领域的入口。每个领域均有场景图解。音频与虚拟化覆盖多条路径，其他 16 个领域各从一个典型场景入门。词典收录 86 个双语词条。
+> **当前阶段：公开预览。** 网站提供中英双语切换、架构全景、术语查询和 18 个技术领域的入口。每个领域均有场景图解。v0.2.0 增加从开机到传感器取样的四章导读。词典收录 94 个双语词条。
 
 ## 开始阅读
 
 | 入口 | 可以看到什么 |
 | --- | --- |
 | [架构全景](https://larry-labs.github.io/android-systems-atlas/#/home) | 从应用、系统服务、HAL、内核到硬件，理解各层的职责、运行边界与调用关系 |
-| [应用冷启动](https://larry-labs.github.io/android-systems-atlas/#/domain/framework) · [Binder](https://larry-labs.github.io/android-systems-atlas/#/domain/ipc) | 看系统怎样创建进程、查找服务和传递调用 |
+| [开机与应用冷启动](https://larry-labs.github.io/android-systems-atlas/#/domain/framework) · [Binder](https://larry-labs.github.io/android-systems-atlas/#/domain/ipc) | 看系统怎样创建进程、查找服务和传递调用 |
+| [加速度计与 HAL](https://larry-labs.github.io/android-systems-atlas/#/domain/hal) · [Linux 驱动](https://larry-labs.github.io/android-systems-atlas/#/domain/kernel) | 追踪应用订阅、三轴事件与 IIO 采集，区分中断信号和实际数据 |
 | [相机](https://larry-labs.github.io/android-systems-atlas/#/domain/camera) · [图形](https://larry-labs.github.io/android-systems-atlas/#/domain/graphics) | 从拍摄请求、图像缓冲追到系统合成 |
 | [音频系统](https://larry-labs.github.io/android-systems-atlas/#/domain/audio) | 沿普通 PCM 播放链路看策略、混音、HAL、驱动与输出设备如何协作 |
 | [虚拟化与隔离](https://larry-labs.github.io/android-systems-atlas/#/domain/virtualization) | 沿一次 VirtIO 请求认识 Guest、宿主、Hypervisor 和物理设备，再看 Android AVF 与高通公开方案 |
@@ -161,6 +162,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory site
 | [专题设计与呈现规范](docs/CONTENT-AND-DIAGRAMS.md) · [编写模板](docs/TOPIC-TEMPLATE.md) | 专题布局、原创图解、交互、双语和验收 |
 | [术语解释规范](docs/GLOSSARY-DESIGN.md) | 短释义、完整词条、图解和引用 |
 | [内容基线](docs/CONTENT-BASELINE.md) · [来源登记](docs/SOURCE-REGISTER.md) | Android 版本基线、源码定位和证据边界 |
+| [系统基础 · v0.2.0](docs/FOUNDATIONS-v0.2.0.md) | 五张新增关系图、源码依据和验证范围 |
 | [专题场景与验收](docs/READING-SCENES-2026-12-17.md) | 入门场景、公开依据及验证范围 |
 | [音频逐项审查](docs/AUDIO-EXPLANATION-REVIEW-2026-11-18.md) · [虚拟化验证记录](docs/HYPERVISOR-VALIDATION-2026-11-20.md) | 专题核对过程和浏览器验证结果 |
 | [项目执行约定](AGENTS.md) · [实施计划](docs/IMPLEMENTATION-PLAN.md) | 维护流程与建设进度 |

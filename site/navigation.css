@@ -27,3 +27,11 @@
  .atlas-start .hero-actions{flex-direction:row;align-items:center}
  .atlas-start .hero-actions .button{width:auto}
 }
+.foundation-route{margin:24px 0 34px}
+.foundation-route h3{margin:0 0 12px;font-size:18px}
+.foundation-route ol{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 16px;margin:0;padding:0}
+.foundation-route a{display:flex;align-items:center;gap:10px;min-height:52px;border-block-start:2px solid #b9cebf;color:#184c42;font-weight:600;line-height:1.4;padding:8px 2px}
+.foundation-route span{color:#92622b;font:500 13px var(--mono,monospace)}
+.foundation-route a:is(:hover,:focus-visible){border-color:#246558;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:900px){.foundation-route ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.foundation-route a{gap:6px;font-size:14px}}
