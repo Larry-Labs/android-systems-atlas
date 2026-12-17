@@ -1,0 +1,42 @@
+.scene-figure{margin:22px 0 28px;min-width:0}
+.scene .architecture-intro h2{margin:0;line-height:1.4}
+.scene .architecture-viewport{border-radius:0 0 12px 12px}
+.scene .architecture-intro p{margin:6px 0 0}
+.scene-canvas{display:block;width:100%;height:auto;min-width:760px}
+.scene-canvas .map-node{text-anchor:middle}
+.scene-canvas .map-node-title{font-size:17px}
+.scene-canvas .map-node-sub,.scene-canvas .edge-label{font-size:13px}
+.scene-tier{font:600 14px var(--sans);fill:#435e55}
+.scene .map-node[aria-expanded=true] rect{fill:#e8f0df;stroke:#587d63;stroke-width:2}
+.scene .map-edge.relation{--edge:#637b70}
+.scene .map-edge[aria-expanded=true] .edge-line{stroke-width:3}
+.scene .map-edge:focus-visible .edge-label{text-decoration:underline}
+.scene-dot{fill:#25756b;stroke:white;stroke-width:1.5;pointer-events:none}
+.scene[data-paused=true] .scene-dot,.scene [hidden]{display:none}
+.scene[data-view]:not([data-view=both]) .map-edge{opacity:.17}
+.scene[data-view=control] .map-edge.control,.scene[data-view=data] .map-edge.data,
+.scene[data-view=reply] .map-edge.reply,.scene[data-view=relation] .map-edge.relation,
+.scene[data-view] .map-edge:is(:focus-visible,:hover,[aria-expanded=true]){opacity:1!important}
+.scene.expanded .scene-canvas{min-width:1040px;max-width:1480px;margin:auto}
+.scene.expanded .architecture-viewport{height:auto;min-height:60dvh}
+.scene .map-actions [data-scene-play]{background:#174d43;color:white}
+.scene .map-actions button:focus-visible,.scene .lab-options button:focus-visible{outline:3px solid #a16c2c;outline-offset:2px}
+.atlas-compare{margin:18px 0 26px;border-block:1px solid var(--line)}
+.atlas-compare>div{display:grid;grid-template-columns:minmax(9rem,23%) 1fr;gap:20px;padding:14px 0;align-items:baseline}
+.atlas-compare>div+div{border-top:1px solid var(--line)}
+.atlas-compare dt{font-weight:600;color:#21584b}
+.atlas-compare dd{margin:0;line-height:1.8;color:var(--muted)}
+.scene-sources{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 22px;font-size:14px;overflow-wrap:anywhere}
+.scene-sources a{text-decoration:underline;text-underline-offset:4px}
+.scene-followup{margin:24px 0 34px}
+.scene-followup h3{font-size:19px;margin:0 0 6px}
+.scene-followup p{max-width:80ch;margin:0 0 10px}
+@media(max-width:650px){
+  .atlas-compare>div{grid-template-columns:1fr;gap:4px}
+  .scene .map-actions{margin:0 0 12px}
+  .scene .map-toolbar{gap:4px 12px}
+  .scene .lab-options:empty{display:none}
+  .scene .map-legend{padding-inline:16px}
+  .scene.expanded .scene-canvas{min-width:920px}
+}
+@media(prefers-reduced-motion:reduce){.scene-dot{display:none}}
