@@ -27,6 +27,15 @@ def check(name, condition):
         raise AssertionError(name)
     checks.append(name)
 
+def check_sidebar_version(lang, layout):
+    label, status = ('应用版本', '预览版') if lang == 'zh' else ('APP VERSION', 'Preview')
+    check(f'{lang} {layout} shows app version and status', fr"""
+        document.querySelector('.sidebar-meta-label').textContent === '{label}' &&
+        /^v\d+\.\d+\.\d+ · {status}$/.test(document.querySelector('.sidebar-meta strong').textContent) &&
+        /\d{{4}}-\d{{2}}-\d{{2}}$/.test(document.querySelector('.sidebar-meta small').textContent)
+    """)
+
+
 def navigate(path):
     evaluate(f'location.hash = {json.dumps("#/" + path)}')
     # Commands are serialized, but the hashchange event is asynchronous.
@@ -94,6 +103,7 @@ browser('fill', '#domain-filter', 'zzzz-no-match')
 check('Domain filter empty state', '!!document.querySelector("#domain-list .empty-state")')
 for lang in ['zh', 'en']:
     browser('click', f'[data-lang="{lang}"]')
+    check_sidebar_version(lang, 'desktop')
     for page in ['home', 'domains', 'differences', 'qualcomm', 'sources', 'domain/audio', 'domain/camera']:
         navigate(page)
         check(f'{lang} {page} has no desktop overflow', 'document.documentElement.scrollWidth <= innerWidth')
@@ -108,6 +118,7 @@ for lang in ['zh', 'en']:
     navigate('home')
     browser('click', '#menu-button')
     check(f'{lang} mobile menu opens', 'document.body.classList.contains("nav-open") && !document.querySelector("#scrim").hidden')
+    check_sidebar_version(lang, 'mobile')
     browser('click', '#sidebar a[href="#/domains"]')
     browser('click', '.domain-card[href="#/domain/audio"]')
     check(f'{lang} menu closes on navigation', '!document.body.classList.contains("nav-open")')
