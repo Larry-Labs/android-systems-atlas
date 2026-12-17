@@ -1,4 +1,7 @@
+import { foundationScenes } from './foundation-scenes.js?v=f46be9002969';
+
 export const scenes = {
+  ...foundationScenes,
   process: {
     title: ["谁启动进程，谁发布服务？", "Who starts processes and publishes services?"],
     summary: ["从右上角的 init 出发，沿两条启动路径找到服务所在的进程。两边的服务都能向 servicemanager 注册。", "Start at init in the upper right and follow both paths. Both branches publish services to servicemanager."],
@@ -62,9 +65,9 @@ export const scenes = {
       {from: "proxy",to: "caller",kind: "reply",title: ["解码结果", "Decode"],refs: ["binder"],detail: ["代理读出返回值或异常，调用方继续执行。", "The proxy decodes the result or exception and the caller continues."]}
     ],
     notes: [
-      [["调用前，服务引用从哪来？", "How did we get the reference?"],["服务先向 servicemanager 注册。平台客户端按名称获得引用，后续事务按引用投递。普通应用绑定自定义服务通常通过 bindService() 取得接口。", "Services register with servicemanager. Platform clients look up a reference once and address later calls to it. Apps typically obtain a bound service interface via bindService()."]],
-      [["单向调用 · oneway", "One-way calls"],["跨进程 oneway 调用提交后即可返回。同一个 Binder 节点的异步事务串行处理。调用方若要知道业务完成，需要另行约定回调。", "Remote oneway calls return after submission. Asynchronous calls to the same Binder node are serialized. Completion needs an explicit mechanism such as a callback."]],
-      [["同进程", "Local calls"],["相同进程、相同接口后端可直接调用本地对象，oneway 在本地调用时仍同步执行。", "A matching local implementation can be called directly. A local oneway method still executes synchronously."]],
+      [["三种返回值，各能证明什么？", "What did each call return?"],["查找服务得到 Binder 引用。查询任务得到这一次的状态。单向提交取消请求时，调用方没有收到业务结果。", "Lookup gives the client a Binder reference. A query returns the current task status. A one-way cancellation request carries no result back to the caller."]],
+      [["等待发生在哪里？", "Who waits?"],["同步查询让发起调用的线程等到回复或错误。其他线程仍可运行，慢调用发生在主线程时会拖住界面。", "The thread making a synchronous query waits for a reply or an error. Other threads can run. A slow call on the main thread can stall the UI."]],
+      [["后续怎么确认？", "How can I confirm?"],["如果接口提供状态查询，可以稍后再查任务 42。若接口约定了回调，服务也可以另发一次 Binder 调用通知客户端。", "Query task 42 again later if the interface supports it. With a registered callback the service can send a separate Binder call to notify the client."]],
       [["Android 版本", "Android versions"],["Android 10 增加 NDK 后端，Android 12 增加 Rust 后端。接口语言选择和是否跨进程是两个问题。", "The NDK backend arrived in Android 10 and Rust in 12. Backend choice alone does not imply a process crossing."]],
       [["设备形态", "Device forms"],["车载系统可以通过 VHAL 暴露车速等车辆属性。这里变化的是服务及权限，跨进程请求仍可沿上图阅读。", "A vehicle can expose properties such as speed via the VHAL. Service availability and access change while the same Binder model applies to AIDL calls."]]
     ]

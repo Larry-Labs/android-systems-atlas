@@ -1,6 +1,6 @@
-import { scenes } from './reading-scenes.js?v=cb003697c531';
-import { sourcesFor } from './reading-sources.js?v=df0e38d04b18';
-import { sceneFigure } from './scene.js?v=c4e57159bcd2';
+import { scenes } from './reading-scenes.js?v=18abba01ee41';
+import { sourcesFor } from './reading-sources.js?v=7dea88045ff5';
+import { sceneFigure } from './scene.js?v=86b40c8ecfe3';
 
 const read = (value,t) => Array.isArray(value) ? t(...value) : value;
 
@@ -26,21 +26,37 @@ export function hasScene(id) {
   return Object.hasOwn(scenes,id);
 }
 
+const foundationChapters = {
+  framework: { before:'startup', path:['应用冷启动','Cold start'] },
+  ipc: { before:'lookup', path:['同步查询','Synchronous query'], after:'oneWay' }
+};
+
+function supplement(key,t) {
+  if (!key) return '';
+  const scene = scenes[key];
+  return `<section>${sceneFigure(key,scene,t)}${compare(scene.notes,t)}</section>`;
+}
+
 export function readingPage(domain, header, t) {
   const id = domain.id;
   const scene = scenes[id];
+  const {before, path, after} = foundationChapters[id] || {};
   const sections = [
-    ['path',t('场景全景','Scenario')],
+    ...(before ? [[before,read(scenes[before].label,t)]] : []),
+    ['path',path ? read(path,t) : t('场景全景','Scenario')],
+    ...(after ? [[after,read(scenes[after].label,t)]] : []),
     ['mechanism',t('关键机制','Mechanism')],
     ['variants',t('版本与设备','Versions & devices')],
     ['references',t('参考资料','References')]
   ];
   return `<div class="audio-page">${header}<div class="reading-layout"><article>
+    ${supplement(before,t)}
     <section id="path">${sceneFigure(id,scene,t)}</section>
+    ${supplement(after,t)}
     <section id="mechanism"><h2>${read(scene.notes[0][0],t)}</h2><p>${read(scene.notes[0][1],t)}</p>
     ${compare(scene.notes.slice(1,-2),t)}</section>
     <section id="variants"><h2>${t('版本与设备形态','Versions and device forms')}</h2>${compare(scene.notes.slice(-2),t)}</section>
-    <section id="references"><h2>${t('回到原始资料','Go to the source')}</h2>${references(scene.refs)}</section>
+    <section id="references"><h2>${t('回到原始资料','Go to the source')}</h2>${references([before,id,after].filter(Boolean).flatMap(key=>scenes[key].refs))}</section>
     </article><aside class="on-this-page"><span>${t('本页导航','ON THIS PAGE')}</span>
     <nav class="article-nav-links" aria-label="${t('本页章节','Article sections')}">${sections.map(([key,name]) =>
       `<button data-scroll="${key}">${name}</button>`).join('')}</nav></aside></div></div>`;

@@ -1,5 +1,5 @@
-import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=1ef3e00c106d';
-import { handleScene, observeScenes } from './scene.js?v=c4e57159bcd2';
+import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=9bccca1c7803';
+import { handleScene, observeScenes } from './scene.js?v=86b40c8ecfe3';
 import { renderHypervisorScenarios, handleScenarioHelp } from './hypervisor-scenarios.js?v=2d23733827b1';
 import { closeDiagramPopover } from './diagram-popover.js?v=655201ea9200';
 import { handleReadingHelp, observeReadingAnimations } from './reading-help.js?v=c941f5530a37';
@@ -8,10 +8,10 @@ import { renderHypervisorReading, handleHypervisorReading } from './hypervisor-r
 import { renderTermDetail } from './term-detail.js?v=dfb855ac100f';
 import {audioLearning, handleLearning, foundationViews} from './learning.js?v=533ef00d158d';
 import { createTermPopover } from './term-popover.js?v=a585f6a60181';
-import { glossary, findTerms } from './glossary.js?v=8e6660169284';
+import { glossary, findTerms } from './glossary.js?v=c16717e2689b';
 import {domains, groups, layers, sources, audioSources} from './data.js?v=abffea7540fa';
 import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
-import {question,continueReading,bindChapters} from './navigation.js?v=322a40223af5';
+import {question,continueReading,bindChapters} from './navigation.js?v=833d45287da9';
 import {changeSize} from './diagram-fit.js?v=6972720f0273';
 let unbindChapters, stopScenes;
 let lang = 'zh';

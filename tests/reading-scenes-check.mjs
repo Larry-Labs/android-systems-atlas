@@ -6,7 +6,9 @@ import { sourcesFor } from '../site/reading-sources.js';
 const fullTopics = new Set(['audio','virtualization']);
 const domainIds = domains.map(domain=>domain.id).filter(id=>!fullTopics.has(id));
 assert.equal(domainIds.length,16);
-for (const key of [...domainIds,'process','trackBuffer','routePath','capture','fastRpc']) {
+const supplements = ['process','trackBuffer','routePath','capture','fastRpc','startup','lookup','oneWay'];
+assert.deepEqual(Object.keys(scenes).sort(),[...domainIds,...supplements].sort());
+for (const key of [...domainIds,...supplements]) {
   const scene = scenes[key];
   assert.ok(scene,key);
   const pair = value => {
@@ -14,6 +16,10 @@ for (const key of [...domainIds,'process','trackBuffer','routePath','capture','f
     assert.ok(value.every(text=>text.trim()),key);
     assert.doesNotMatch(value[1],/[\u4e00-\u9fff]/,key);
   };
+  if (scene.label) {
+    pair(scene.label);
+    for (const [name,value] of scene.notes) {pair(name);pair(value);}
+  }
   pair(scene.title);
   pair(scene.summary);
   if (domainIds.includes(key)) {
@@ -50,4 +56,4 @@ for (const key of [...domainIds,'process','trackBuffer','routePath','capture','f
   }
   assert.equal(connected.size,nodes.length,key);
 }
-console.log('PASS: 16 domain chapters, 5 supplementary maps, citations and connected paths');
+console.log(`PASS: 16 domain chapters, ${supplements.length} supplementary maps, citations and connected paths`);

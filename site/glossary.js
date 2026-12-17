@@ -1,4 +1,4 @@
-import { readingTerms } from './reading-terms.js?v=f9f72bca8180';
+import { readingTerms } from './reading-terms.js?v=0b9d7585e9ab';
 import {termEntries as extraTerms, metadata as extraMetadata} from './glossary-audio-extra.js?v=22c4d708d315';
 import {termEntries as qualcommTerms, metadata as qualcommMetadata} from './glossary-qualcomm.js?v=f01293196faf';
 import {termEntries as driverTerms, metadata as driverMetadata} from './glossary-driver.js?v=8b37b1897416';
@@ -254,7 +254,7 @@ const metadata = [
     "source": "https://source.android.com/docs/automotive/start/what_automotive"
   }
 ];
-import {binderTerms} from './glossary-binder.js?v=66cb7a6a4ae5';
+import {binderTerms} from './glossary-binder.js?v=b6e951ffdc50';
 const content = {...audioTerms,...platformTerms,...driverTerms,...qualcommTerms,...extraTerms,...hypervisorTerms};
 export const glossary = [...metadata,...driverMetadata,...qualcommMetadata,...extraMetadata,...hypervisorMetadata].map(item => ({...item,...content[item.id]})).concat(readingTerms,binderTerms);
 
