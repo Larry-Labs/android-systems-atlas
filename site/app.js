@@ -17,7 +17,7 @@ let unbindChapters, stopScenes;
 let lang = 'zh';
 try { lang = localStorage.getItem('atlas-language') === 'en' ? 'en' : 'zh'; } catch { /* Storage is optional; reading works without it. */ }
 let selectedLayer = null;
-const appMeta = { version: '0.1.0', status: 'preview', updated: '2026-12-17' };
+const appMeta = { version: '0.1.1', status: 'preview', updated: '2026-12-17' };
 const $ = s => document.querySelector(s);
 const t = (zh,en) => lang === 'zh' ? zh : en;
 const v = p => p[lang];
@@ -107,18 +107,20 @@ function differencesPage(){return `<section class="page-intro">${eyebrow('04',t(
 function qualcommPage(){const resources=[['AudioReach','音频处理图与模块架构','Audio graphs and processing modules','https://audioreach.github.io/','公开文档以 Linux 为主，Android BSP 集成需另行核实。','Public docs focus on Linux. Android BSP integration needs separate evidence.'],['FastRPC','CPU 与 DSP 协作','CPU and DSP communication','https://github.com/qualcomm/fastrpc','用户态 RPC 实现；驱动、固件与设备支持需配套确认。','Userspace RPC implementation; drivers, firmware and device support must be checked separately.'],['Qualcomm Developer','官方开发者资源入口','Official developer resources','https://www.qualcomm.com/developer','按芯片、操作系统与 SDK 版本确定适用范围。','Check applicability by chip, operating system and SDK version.']];return `<section class="page-intro">${eyebrow('05',t('AOSP 之外，看懂具体平台','FROM AOSP TO A SPECIFIC PLATFORM'))}<h1>${t('高通平台，放回系统中理解。','Qualcomm, in system context.')}</h1><p>${t('以公开资料为入口，把平台组件映射回 Android 通用机制。','Start with public sources and map platform components to shared Android mechanisms.')}</p></section>${qualcommReading(t)}<div class="platform-banner"><div>${icon('layers')}<h2>AOSP</h2><p>${t('通用机制与接口契约','Shared mechanisms & interface contracts')}</p></div><span aria-hidden="true">↔</span><div>${icon('chip')}<h2>Qualcomm</h2><p>${t('芯片与平台实现','Silicon & platform implementations')}</p></div></div><div class="section-heading spaced"><h2>${t('从这些公开资料开始','Start with these public resources')}</h2><span class="small-label">${t('平台资料','PLATFORM RESOURCES')}</span></div><div class="resource-cards">${resources.map(([name,zh,en,url,nz,ne])=>`<div><span class="resource-label">PUBLIC RESOURCE</span><h2>${name}</h2><h3>${t(zh,en)}</h3><p>${t(nz,ne)}</p>${external(url,name)}</div>`).join('')}</div>`;}
 function sourcesPage(){return `<section class="page-intro">${eyebrow('06',t('每一张图，都有依据','A SOURCE BEHIND EVERY DIAGRAM'))}<h1>${t('清楚地讲，也准确地讲。','Clarity, grounded in evidence.')}</h1><p>${t('Google 官方资料为主，高通公开资料为辅。重新组织知识、撰写解释、绘制图解。','Google official sources first, supported by public Qualcomm material. Knowledge is reorganized, explanations rewritten and diagrams drawn afresh.')}</p></section><section class="source-baseline" aria-label="${t('统一内容标记','Content baseline')}"><div><span class="source-baseline-label">${t('平台基线','PLATFORM BASELINE')}</span><strong>Android 17 · API 37</strong><small>${t('基线核验 2026-11-08 · 源码锚点 android-17.0.0_r1','Baseline checked 2026-11-08 · source anchor android-17.0.0_r1')}</small></div><div><span class="source-baseline-label">${t('最近复核','LAST REVIEWED')}</span><strong>2026-12-17</strong><small>${t('最近一批专题来源核对','Latest chapter source review')}</small></div></section><div class="principle-grid">${[['01','先通用，再差异','Shared first, differences next','分别说明 Android 版本和设备形态的差别；厂商实现是另外一个维度。','Android version and device-form differences are explained separately; vendors are a third dimension.'],['02','保留证据与边界','Keep evidence and boundaries','标注官方来源和适用范围。未核实的私有 BSP 细节不补造。','Link sources and state applicability. Unverified private BSP details are not invented.'],['03','弃用也要讲清楚','Explain deprecations too','区分新增、弃用与移除，解释替代方案；不把弃用当成立即消失。','Distinguish additions, deprecations and removals, and explain replacements. Deprecation does not mean instant disappearance.']].map(([n,z,e,dz,de])=>`<div><span>${n}</span><h2>${t(z,e)}</h2><p>${t(dz,de)}</p></div>`).join('')}</div><section class="spaced"><h2>${t('通用官方资料','Core official sources')}</h2>${sourceLinks()}</section>`;}
 let glossaryQuery = '';
+let glossaryDomain = '';
+const glossaryEntries = query => findTerms(query).filter(term=>!glossaryDomain||term.domain===glossaryDomain);
 let activeTerm = null;
 function termCards(query = '') {
- let entries = findTerms(query);
+ let entries = glossaryEntries(query);
  if(!query.trim()){
    const basics=['aosp','binder','hal','aidl','ipc','art'];
    const rank=item=>basics.includes(item.id)?basics.indexOf(item.id):basics.length+domains.findIndex(d=>d.id===item.domain);
    entries.sort((a,b)=>rank(a)-rank(b));
  }
- return entries.length ? entries.map(item => `<button class="glossary-card" data-term="${item.id}" aria-haspopup="dialog"><span class="glossary-card-head"><strong>${item.term}</strong>${item.deprecated ? `<span class="deprecated-label">${t('已弃用','Deprecated')}</span>` : icon('book')}</span><span class="term-full">${item.full}</span><span class="term-name">${v(item.name)}</span><span class="term-definition">${v(item.definition)}</span><span class="term-card-footer">${t('查看解释与官方来源','Read definition & official source')} ↗</span></button>`).join('') : `<div class="empty-state">${t('暂未收录匹配术语，试试 HAL、接口、PCM 或音频。','No matching term yet. Try HAL, interface, PCM or audio.')}</div>`;
+ return entries.length ? entries.map(item => `<button class="glossary-card" data-term="${item.id}" aria-haspopup="dialog"><span class="glossary-card-head"><strong>${item.term}</strong>${item.deprecated ? `<span class="deprecated-label">${t('已弃用','Deprecated')}</span>` : icon('book')}</span><span class="term-full">${item.full}</span><span class="term-name">${v(item.name)}</span><span class="term-definition">${v(item.definition)}</span><span class="term-card-footer">${t('查看解释与官方来源','Read definition & official source')} ↗</span></button>`).join('') : `<div class="empty-state">${t('当前条件下没有匹配的术语，试试全部领域或缩短关键词。','No matches. Try all domains or a shorter keyword.')}</div>`;
 }
 function glossaryPage() {
- return `<section class="page-intro">${eyebrow('01',t('随时查阅，不必先记住缩写','LOOK IT UP AS YOU READ'))}<h1>${t('术语看懂了，系统就近了。','Understand the terms.<br>Connect the system.')}</h1><p>${t('缩写、英文全称、中文含义放在一起。用一句话建立认识，再看它容易混淆的边界。','Find abbreviations, full names and plain-language definitions together. Start with the meaning, then check the boundaries.')}</p></section><div class="filter-row"><label class="inline-search">${icon('search')}<input id="glossary-filter" type="search" value="${esc(glossaryQuery)}" aria-label="${t('搜索术语','Search glossary')}" placeholder="${t('搜索缩写、中文或英文全称…','Search abbreviation, Chinese or full name…')}"></label><span id="glossary-count" aria-live="polite">${findTerms(glossaryQuery).length} / ${glossary.length} ${t('条术语','terms')}</span></div><div class="glossary-grid" id="glossary-list">${termCards(glossaryQuery)}</div>`;
+ return `<section class="page-intro">${eyebrow('01',t('随时查阅，不必先记住缩写','LOOK IT UP AS YOU READ'))}<h1>${t('术语看懂了，系统就近了。','Understand the terms.<br>Connect the system.')}</h1><p>${t('缩写、英文全称、中文含义放在一起。用一句话建立认识，再看它容易混淆的边界。','Find abbreviations, full names and plain-language definitions together. Start with the meaning, then check the boundaries.')}</p></section><div class="filter-row"><label class="inline-search">${icon('search')}<input id="glossary-filter" type="search" value="${esc(glossaryQuery)}" aria-label="${t('搜索术语','Search glossary')}" placeholder="${t('搜索缩写、中文或英文全称…','Search abbreviation, Chinese or full name…')}"></label><select class="term-domain" id="term-domain" aria-label="${t('按领域查词','Filter glossary by domain')}"><option value="">${t('全部领域','All domains')}</option>${domains.filter(d=>glossary.some(term=>term.domain===d.id)).map(d=>`<option value="${d.id}" ${d.id===glossaryDomain?'selected':''}>${v(d.title)}</option>`).join('')}</select><span id="glossary-count" aria-live="polite">${glossaryEntries(glossaryQuery).length} / ${glossary.length} ${t('条术语','terms')}</span></div><div class="glossary-grid" id="glossary-list">${termCards(glossaryQuery)}</div>`;
 }
 function termDialogContent() {
  const item = glossary.find(item => item.id === activeTerm);
@@ -179,6 +181,9 @@ function searchResults(query='') {
 function openSearch(){closeDiagramPopover();termPopover.close();searchResults();$('#search-input').value='';$('#search-dialog').showModal();$('#search-input').focus();}
 document.addEventListener('click',e=>{
  const target=e.target.closest('button,a,[data-hyper-node],[data-hyper-edge],[data-scenario-help],[data-scene-node],[data-scene-edge]');if(!target)return;
+ if(target.closest('.chapter-next')&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey) {
+   history.replaceState({...history.state,readingAt:scrollY,sourceChapter:location.hash},'');
+ }
  if(target.matches('.skip')){e.preventDefault();$('#main').focus({preventScroll:true});window.scrollTo(0,0);return;}
  if(termPopover.handleClick(target))return;
  if(target.dataset.term){openTerm(target.dataset.term);return;}
@@ -205,9 +210,13 @@ document.addEventListener('click',e=>{
  if(target.tagName==='A'&&target.getAttribute('href')?.startsWith('#/')){document.querySelectorAll('dialog[open]').forEach(d=>d.close());closeMenu();}
 });
 $('#scrim').addEventListener('click',closeMenu);
-document.addEventListener('input',e=>{if(e.target.id==='search-input')searchResults(e.target.value);if(e.target.id==='glossary-filter'){glossaryQuery=e.target.value;$('#glossary-list').innerHTML=termCards(glossaryQuery);$('#glossary-count').textContent=`${findTerms(glossaryQuery).length} / ${glossary.length} ${t('条术语','terms')}`;}if(e.target.id==='domain-filter'){const q=e.target.value.toLowerCase().trim();const ds=domains.filter(d=>[d.title.zh,d.title.en,question(d.id,(zh,en)=>zh+" "+en),...d.terms].join(' ').toLowerCase().includes(q));$('#domain-list').innerHTML=domainGroups(ds);$('#domain-count').textContent=`${ds.length} ${t('个领域','domains')}`;}});
+document.addEventListener('input',e=>{if(e.target.id==='search-input')searchResults(e.target.value);if(e.target.id==='glossary-filter'||e.target.id==='term-domain'){glossaryQuery=$('#glossary-filter').value;glossaryDomain=$('#term-domain').value;$('#glossary-list').innerHTML=termCards(glossaryQuery);$('#glossary-count').textContent=`${glossaryEntries(glossaryQuery).length} / ${glossary.length} ${t('条术语','terms')}`;}if(e.target.id==='domain-filter'){const q=e.target.value.toLowerCase().trim();const ds=domains.filter(d=>[d.title.zh,d.title.en,question(d.id,(zh,en)=>zh+" "+en),...d.terms].join(' ').toLowerCase().includes(q));$('#domain-list').innerHTML=domainGroups(ds);$('#domain-count').textContent=`${ds.length} ${t('个领域','domains')}`;}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();openSearch();}});
-window.addEventListener('hashchange',()=>{render();$('#main').focus({preventScroll:true});});
+window.addEventListener('hashchange',()=>{
+ render();
+ if(history.state?.sourceChapter===location.hash)window.scrollTo(0,history.state.readingAt);
+ $('#main').focus({preventScroll:true});
+});
 render();
 
 document.addEventListener('keydown',e=>{const node=e.target.closest('[data-reading-help],[data-scenario-help],[data-scene-node],[data-scene-edge]');if(node&&['Enter',' '].includes(e.key)){e.preventDefault();node.dispatchEvent(new MouseEvent('click',{bubbles:true}));}});

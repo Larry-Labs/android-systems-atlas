@@ -21,11 +21,17 @@ for (const key of [...domainIds,'process','trackBuffer','routePath','capture','f
     for (const [name,value] of scene.notes) {pair(name);pair(value);}
     assert.deepEqual(scene.notes.slice(-2).map(([label])=>label[0]),['Android 版本','设备形态']);
   }
+  if(domainIds.includes(key)){
+    const text=JSON.stringify([scene.title,scene.summary,scene.rows,scene.edges,scene.notes]).toLowerCase();
+    const terms=domains.find(d=>d.id===key).terms;
+    for (const term of terms) assert.ok(text.includes(term.toLowerCase()),key+' missing '+term);
+  }
   const nodes = scene.rows.flatMap(row=>{assert.equal(row.length,3);return row.slice(1);});
   const ids = nodes.map(n=>n.id);
   assert.equal(new Set(ids).size,nodes.length);
   const connected = new Set([ids[0]]);
   for (const record of [scene,...nodes,...scene.edges]) {
+    assert.ok(record.refs?.length,key+' needs a targeted reference');
     const refs = record.refs || scene.refs;
     assert.ok(refs.length,key);
     for (const source of sourcesFor(refs)) {

@@ -12,6 +12,9 @@
 .chapter-next span{color:var(--muted);line-height:1.65}
 .chapter-next svg{grid-column:3;grid-row:1/-1}
 .top-left{min-width:0}
+.filter-row:has(.term-domain){flex-wrap:wrap;gap:12px}
+.filter-row .term-domain{border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);padding:8px;font:inherit;font-size:14px;min-width:0;max-width:100%}
+@media(max-width:700px){.filter-row:has(.term-domain) .inline-search{flex:1 0 100%}}
 .chapter-picker{font:inherit;font-size:14px;padding:6px 24px 6px 10px;max-width:100%;border:1px solid var(--line);border-radius:6px;color:var(--green);background:var(--white)}
 .top-left:has(.chapter-picker:not([hidden])) .breadcrumb{display:none}
 .top-left .chapter-picker[hidden]{display:none}

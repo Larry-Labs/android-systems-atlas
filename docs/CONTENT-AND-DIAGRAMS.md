@@ -4,6 +4,8 @@
 
 本文件规定后续设计、编写、实现与审查必须遵守的规则，不代表所有专题已经实现或验收。需求见 [REQUIREMENTS.md](REQUIREMENTS.md)，决策沿革见 [DECISIONS.md](DECISIONS.md)，新专题从 [TOPIC-TEMPLATE.md](TOPIC-TEMPLATE.md) 开始。术语的详细规则由 [GLOSSARY-DESIGN.md](GLOSSARY-DESIGN.md) 维护。
 
+各页面的入口、七步讲解顺序、18 个领域主问题及小屏取舍见[页面设计与呈现要求](PAGE-DESIGN.md)，与本规范共同执行。
+
 ## 1. 使用规则与复用边界
 
 - 必须沿用：图解优先、中英双语、横纵一体的关系表达、必要技术深度、原位术语解释、统一视觉与图操作、来源可追溯。
