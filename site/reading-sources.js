@@ -1,4 +1,11 @@
 const readingSources = {
+  sensorsAidl: {title: "Sensors AIDL HAL", url: "https://source.android.com/docs/core/interaction/sensors/sensors-aidl-hal"},
+  motion: {title: "Motion sensors", url: "https://developer.android.com/develop/sensors-and-location/sensors/sensors_motion"},
+  sensorDevice: {title: "SensorDevice.cpp · main", url: "https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/services/sensorservice/SensorDevice.cpp"},
+  iioBuf: {title: "Industrial IIO device buffers", url: "https://docs.kernel.org/iio/iio_devbuf.html"},
+  iioTrig: {title: "Triggers · IIO", url: "https://docs.kernel.org/driver-api/iio/triggers.html"},
+  iioHandler: {title: "Triggered buffers · IIO", url: "https://docs.kernel.org/driver-api/iio/triggered-buffers.html"},
+  bma: {title: "bma400_core.c · Linux v6.12", url: "https://github.com/torvalds/linux/blob/v6.12/drivers/iio/accel/bma400_core.c#L1440-L1605"},
   bootTime: {title: "Optimize boot times", url: "https://source.android.com/docs/core/perf/boot-times"},
   initRead: {title: "Android Init Language · main", url: "https://android.googlesource.com/platform/system/core/+/refs/heads/main/init/README.md"},
   sensorStart: {title: "SensorService.java · main", url: "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/sensors/SensorService.java"},

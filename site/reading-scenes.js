@@ -1,4 +1,4 @@
-import { foundationScenes } from './foundation-scenes.js?v=f46be9002969';
+import { foundationScenes } from './foundation-scenes.js?v=1c338889b143';
 
 export const scenes = {
   ...foundationScenes,

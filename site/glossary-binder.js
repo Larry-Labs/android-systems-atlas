@@ -1,4 +1,4 @@
-import {sourcesFor} from './reading-sources.js?v=7dea88045ff5';
+import {sourcesFor} from './reading-sources.js?v=8b22e7e856ac';
 
 const p=(zh,en)=>({zh,en});
 const qa=(q,a)=>({q,a});

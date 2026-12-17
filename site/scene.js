@@ -1,5 +1,5 @@
 import { closeDiagramPopover, isDiagramPopoverAnchor, showDiagramPopover } from './diagram-popover.js?v=655201ea9200';
-import { sourcesFor } from './reading-sources.js?v=7dea88045ff5';
+import { sourcesFor } from './reading-sources.js?v=8b22e7e856ac';
 
 // The two columns share a row boundary. Links run in the gutters between adjacent nodes.
 const wide={width:908,columns:[166,614],nodeWidth:254,nodeHeight:74,rowPitch:160,top:42};
@@ -24,14 +24,21 @@ function connector(from, to, paired, layout) {
   }
   if (from.x !== to.x) {
     const mid = (from.y + nodeHeight + to.y) / 2;
-    return {path:`M${from.x+25} ${from.y+nodeHeight} V${mid} H${to.x+nodeWidth-25} V${to.y}`,
+    // Keep diagonal links between the inner corners, clear of both vertical lanes.
+    const margin = compact ? 9 : 25;
+    const inset = from.x < to.x ? nodeWidth-margin : margin;
+    return {path:`M${from.x+inset} ${from.y+nodeHeight} V${mid} H${to.x+nodeWidth-inset} V${to.y}`,
       x:compact?width/2:517,y:mid-9};
   }
   const down = from.y < to.y;
   const x = from.x + nodeWidth / 2 + (down ? -offset : offset);
+  // On the inside lane of a pair leave room for the cross-column link.
+  const inner = paired && (down ? from.x===columns[1] : from.x===columns[0]);
+  const gap = inner ? 29 : 39;
   if(compact) return {
+    labelWidth:inner ? 50 : 68,
     path:`M${x} ${down?from.y+nodeHeight:from.y} V${down?to.y:to.y+nodeHeight}`,
-    x:x+(down?-39:39), y:(from.y+nodeHeight+to.y)/2+2
+    x:x+(down?-gap:gap), y:(from.y+nodeHeight+to.y)/2+2
   };
   return {
     path: `M${x} ${down ? from.y + nodeHeight : from.y} V${down ? to.y : to.y + nodeHeight}`,
@@ -86,7 +93,7 @@ function canvas(id, scene, t, compact=false) {
     const horizontal=a.y===b.y;
     const diagonal=a.x!==b.x && !horizontal;
     const edgeText=compact?compactText(read(title,t),line.x,
-      line.y+(horizontal?(a.x<b.x?-4:4):0),diagonal?155:horizontal?76:68,'edge-label',true):`<text class="edge-label" x="${line.x}" y="${line.y}" text-anchor="${line.anchor || 'middle'}">${label(title)}</text>`;
+      line.y+(horizontal?(a.x<b.x?-4:4):0),diagonal?155:horizontal?76:line.labelWidth,'edge-label',true):`<text class="edge-label" x="${line.x}" y="${line.y}" text-anchor="${line.anchor || 'middle'}">${label(title)}</text>`;
     const arrow = kind === 'relation' ? '' : `marker-end="url(#${id}-arrow-${kind})"`;
     const motion = kind === 'data' && !reduce.matches && scene.flow !== false
       ? `<circle class="scene-dot" r="4"><animateMotion path="${line.path}" dur="3.4s" repeatCount="indefinite"/></circle>` : '';

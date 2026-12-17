@@ -6,7 +6,7 @@ import { sourcesFor } from '../site/reading-sources.js';
 const fullTopics = new Set(['audio','virtualization']);
 const domainIds = domains.map(domain=>domain.id).filter(id=>!fullTopics.has(id));
 assert.equal(domainIds.length,16);
-const supplements = ['process','trackBuffer','routePath','capture','fastRpc','startup','lookup','oneWay'];
+const supplements = ['process','trackBuffer','routePath','capture','fastRpc','startup','lookup','oneWay','acceleration','iioSampling'];
 assert.deepEqual(Object.keys(scenes).sort(),[...domainIds,...supplements].sort());
 for (const key of [...domainIds,...supplements]) {
   const scene = scenes[key];
@@ -56,4 +56,26 @@ for (const key of [...domainIds,...supplements]) {
   }
   assert.equal(connected.size,nodes.length,key);
 }
+
+// Pin the important distinctions in the foundation maps.
+function hasLink(key,from,to,kind) {
+  assert.ok(scenes[key].edges.some(e=>e.from===from && e.to===to && e.kind===kind),
+    `${key}: ${from} -> ${to} (${kind})`);
+}
+for(const key of ['startup','lookup','oneWay']) assert.equal(scenes[key].flow,false,key);
+hasLink('startup','zyg','system','control');
+hasLink('startup','system','sensor','control');
+hasLink('lookup','server','registry','control');
+hasLink('lookup','registry','client','reply');
+hasLink('lookup','server','proxy','reply');
+hasLink('lookup','queue','connection','control');
+assert.ok(!scenes.oneWay.edges.some(e=>e.kind==='reply'));
+hasLink('acceleration','service','hal','control');
+hasLink('acceleration','writer','dispatch','data');
+hasLink('acceleration','dispatch','listener','data');
+hasLink('iioSampling','chip','trigger','reply');
+hasLink('iioSampling','chip','handler','data');
+hasLink('iioSampling','handler','buffer','data');
+hasLink('iioSampling','buffer','reader','data');
+for(const key of ['acceleration','iioSampling']) assert.equal(scenes[key].flow,true,key);
 console.log(`PASS: 16 domain chapters, ${supplements.length} supplementary maps, citations and connected paths`);

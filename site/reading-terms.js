@@ -1,8 +1,16 @@
-import { scenes } from './reading-scenes.js?v=18abba01ee41';
-import { sourcesFor } from './reading-sources.js?v=7dea88045ff5';
+import { scenes } from './reading-scenes.js?v=84f3b75ddf62';
+import { sourcesFor } from './reading-sources.js?v=8b22e7e856ac';
 
 // Each entry selects a connected subgraph in reading order. Use the same evidence and directions.
 const entries = [
+  ["Bootloader","Bootloader","startup","loader",["loader","linux","init"],["设备引导程序","Device bootloader"],["具体加载哪些镜像与设备的启动布局有关。","The set of images depends on the boot layout."]],
+  ["SensorManager","android.hardware.SensorManager","lookup","client",["registry","client","proxy"],["应用侧传感器管理接口","App sensor API"],["应用拿到管理对象后，还要选择传感器并注册监听器才能收到常规事件。","Choose a sensor and register a listener to receive ordinary events."]],
+  ["SensorService","Android native sensor service","lookup","server",["proxy","server","connection"],["系统传感器服务","System sensor service"],["在 AOSP 默认路径里，它和其他系统服务共用 system_server 进程。","In the AOSP default path it shares system_server with other services."]],
+  ["ISensorServer","android::ISensorServer","lookup","proxy",["client","proxy","server"],["传感器服务的 Binder 接口","Sensor service Binder interface"],["服务接口可以创建连接。对单条连接的请求另有接口。","The service creates connections. Individual connections have a separate interface."]],
+  ["SensorEventQueue","android::SensorEventQueue","lookup","queue",["proxy","queue","connection"],["应用侧原生事件队列","Native client event queue"],["这里指应用侧原生对象。HAL 的 Event FMQ 在另一段进程边界上。","This native client object is separate from the HAL Event FMQ."]],
+  ["onSensorChanged","SensorEventListener.onSensorChanged","acceleration","listener",["writer","dispatch","listener"],["传感器事件回调","Sensor event callback"],["同一数值也可能对应不同时间的多次采样。","Consecutive samples can have identical values and different timestamps."]],
+  ["IIO","Industrial I/O","iioSampling","buffer",["handler","buffer","reader"],["Linux 工业输入输出子系统","Linux Industrial I/O subsystem"],["是否使用 IIO 由设备实现决定，传感器 HAL 也可以对接其他接口。","The device implementation determines whether its sensor HAL uses IIO or another interface."]],
+  ["BMA400","Bosch BMA400","iioSampling","chip",["trigger","chip","handler"],["三轴加速度计","Three-axis accelerometer"],["这里展示 Linux 6.12 上游驱动的采集机制。设备采用哪颗芯片需要另查硬件资料。","The example follows upstream Linux 6.12. Check the hardware documentation for a particular device."]],
   ["init","Android init","process","init",["init","zyg","system"],["启动服务的首个用户空间进程","First userspace process"],["rc 文件给出启动条件。服务的实际顺序还与触发事件有关。","Service launch order also depends on triggers in rc files."]],
   ["Zygote","Android Zygote","framework","zyg",["child","zyg","process"],["派生应用进程的系统进程","Android process spawner"],["热启动复用已有进程时可以跳过派生。","A hot start can reuse a process without a fork."]],
   ["system_server","Android system server","process","system",["system","zyg","init"],["承载多个框架服务的进程","Framework service process"],["同一进程能注册多个服务，服务名和进程名要分开查。","Look up service names separately from the process that hosts them."]],
@@ -39,7 +47,7 @@ const entries = [
   ["Perfetto","Perfetto tracing system","debug","c",["a","c","d"],["系统追踪与分析","System tracing and analysis"],["解释空白区间之前先核对数据源与采集范围。","Check enabled sources and recording coverage before interpreting gaps."]],
   ["FastRPC","Qualcomm FastRPC","fastRpc","b",["a","b","d"],["CPU 与 DSP 间的远程调用","Remote calls to a DSP"],["只有适配该接口的工作才能按这条路径交给 DSP。","This path applies to work exposed through a compatible remote interface."]]
 ];
-const domains = {process:'framework', routePath:'audio', capture:'audio', fastRpc:'kernel'};
+const domains = {startup:'framework',lookup:'ipc',acceleration:'hal',iioSampling:'kernel',process:'framework', routePath:'audio', capture:'audio', fastRpc:'kernel'};
 const pair = value => Array.isArray(value) ? {zh:value[0],en:value[1]} : {zh:value,en:value};
 
 export const readingTerms = entries.map(([term,full,key,focus,path,name,note]) => {

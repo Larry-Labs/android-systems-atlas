@@ -1,6 +1,6 @@
-import { scenes } from './reading-scenes.js?v=18abba01ee41';
-import { sourcesFor } from './reading-sources.js?v=7dea88045ff5';
-import { sceneFigure } from './scene.js?v=86b40c8ecfe3';
+import { scenes } from './reading-scenes.js?v=84f3b75ddf62';
+import { sourcesFor } from './reading-sources.js?v=8b22e7e856ac';
+import { sceneFigure } from './scene.js?v=8373cd05480d';
 
 const read = (value,t) => Array.isArray(value) ? t(...value) : value;
 
@@ -28,7 +28,9 @@ export function hasScene(id) {
 
 const foundationChapters = {
   framework: { before:'startup', path:['应用冷启动','Cold start'] },
-  ipc: { before:'lookup', path:['同步查询','Synchronous query'], after:'oneWay' }
+  ipc: { before:'lookup', path:['同步查询','Synchronous query'], after:'oneWay' },
+  hal: { before:'acceleration', path:['接口兼容性','Compatibility'] },
+  kernel: { before:'iioSampling', path:['GKI 与触摸输入','GKI & touch'] }
 };
 
 function supplement(key,t) {
