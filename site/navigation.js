@@ -1,4 +1,4 @@
-import { scenes } from './reading-scenes.js?v=adc4733a1239';
+import { scenes } from './reading-scenes.js?v=cb003697c531';
 
 const related = {
   framework:['ipc','runtime'], ipc:['hal','framework'], runtime:['framework','debug'],

@@ -1,5 +1,5 @@
-import { scenes } from './reading-scenes.js?v=adc4733a1239';
-import { sourcesFor } from './reading-sources.js?v=c434a289c80b';
+import { scenes } from './reading-scenes.js?v=cb003697c531';
+import { sourcesFor } from './reading-sources.js?v=df0e38d04b18';
 
 // Each entry selects a connected subgraph in reading order. Use the same evidence and directions.
 const entries = [

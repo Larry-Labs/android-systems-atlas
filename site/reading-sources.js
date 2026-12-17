@@ -1,4 +1,5 @@
 const readingSources = {
+  parcel: {title: "Parcel · Android Developers", url: "https://developer.android.com/reference/android/os/Parcel"},
   init: {title: "init.zygote64.rc · main", url: "https://android.googlesource.com/platform/system/core/+/refs/heads/main/rootdir/init.zygote64.rc"},
   zyg: {title: "ZygoteInit.java · main", url: "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/com/android/internal/os/ZygoteInit.java"},
   server: {title: "SystemServer.java · main", url: "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/java/com/android/server/SystemServer.java"},

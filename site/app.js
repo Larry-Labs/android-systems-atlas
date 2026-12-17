@@ -1,17 +1,17 @@
-import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=515a66343bc4';
-import { handleScene } from './scene.js?v=2e732f310589';
-import { renderHypervisorScenarios, handleScenarioHelp } from './hypervisor-scenarios.js?v=1625fc479865';
-import { closeDiagramPopover } from './diagram-popover.js?v=86472de1c5f2';
-import { handleReadingHelp, observeReadingAnimations } from './reading-help.js?v=c7b313a80ac2';
+import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=bc1193408db2';
+import { handleScene } from './scene.js?v=1b5a7056f4c1';
+import { renderHypervisorScenarios, handleScenarioHelp } from './hypervisor-scenarios.js?v=caa9fb17ed06';
+import { closeDiagramPopover } from './diagram-popover.js?v=9162b673a0e2';
+import { handleReadingHelp, observeReadingAnimations } from './reading-help.js?v=8901e349fd02';
 import { renderAudioReading, handleAudioReading } from './audio-reading.js?v=2ac1805317c8';
-import { renderHypervisorReading, handleHypervisorReading } from './hypervisor-reading.js?v=f6f3a81f4ca1';
+import { renderHypervisorReading, handleHypervisorReading } from './hypervisor-reading.js?v=be1f58c926ab';
 import { renderTermDetail } from './term-detail.js?v=dfb855ac100f';
-import {audioLearning, handleLearning, foundationViews} from './learning.js?v=57006966f8f7';
+import {audioLearning, handleLearning, foundationViews} from './learning.js?v=2e97065d0355';
 import { createTermPopover } from './term-popover.js?v=a585f6a60181';
-import { glossary, findTerms } from './glossary.js?v=6cee2b509ce8';
-import {domains, groups, layers, sources, audioSources} from './data.js?v=658d5c37dde7';
-import { sourceTitle } from './source-links.js?v=12527b297d95';
-import {question,continueReading,bindChapters} from './navigation.js';
+import { glossary, findTerms } from './glossary.js?v=8e6660169284';
+import {domains, groups, layers, sources, audioSources} from './data.js?v=abffea7540fa';
+import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
+import {question,continueReading,bindChapters} from './navigation.js?v=322a40223af5';
 let unbindChapters;
 let lang = 'zh';
 try { lang = localStorage.getItem('atlas-language') === 'en' ? 'en' : 'zh'; } catch { /* Storage is optional; reading works without it. */ }
@@ -85,7 +85,16 @@ function audioPage(d){return `<div class="audio-page">${topicHeader(d,true)}<div
 function hypervisorPage(d){const sources=[['Armv8-A virtualization','https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Learn%20the%20Architecture/Armv8-A%20virtualization.pdf'],['Why AVF?','https://source.android.com/docs/core/virtualization/whyavf'],['AVF architecture','https://source.android.com/docs/core/virtualization/architecture'],['Android Virtualization Framework (AVF) overview','https://source.android.com/docs/core/virtualization'],['Software-defined vehicle','https://source.android.com/docs/automotive/sdv'],['Enable virtualization · Qualcomm Linux','https://docs.qualcomm.com/bundle/publicresource/topics/80-70022-3/virtualization.html'],['Software Overview · Qualcomm Linux','https://docs.qualcomm.com/bundle/publicresource/topics/80-70014-115/overview.html'],['Gunyah Hypervisor','https://github.com/quic/gunyah-hypervisor'],['Secure boot and image authentication improvements','https://www.qualcomm.com/news/onq/2019/08/secure-boot-and-image-authentication-improvements']];return `<div class="hypervisor-page">${topicHeader(d,true)}<div class="reading-layout"><article>
 <section id="overview"><h2>${t('先把“操作系统”和“Hypervisor”分开','First, separate the OS from the hypervisor')}</h2><p class="lead">${t('操作系统管理应用和设备服务，Hypervisor 管理多个操作系统之间的资源与隔离。两者都可能运行在同一颗 CPU 上，但处在不同的权限和职责边界。','An OS manages applications and device services. A hypervisor manages resources and isolation between operating systems. Both may run on one CPU, but their privilege and responsibility boundaries differ.')}</p><div class="two-notes playback-intro"><div class="intro-note intro-note-control"><span class="note-key">PRIVILEGE</span><h3>${t('EL0–EL3 是权限级别','EL0–EL3 are privilege levels')}</h3><p>${t('EL0 常见于用户态，EL1 常见于 OS kernel，EL2 提供虚拟化控制，EL3 通常承载安全监控或固件。它们不是进程清单。','EL0 commonly hosts userspace, EL1 the OS kernel, EL2 virtualization control, and EL3 secure monitor or firmware. They are not a process inventory.')}</p></div><div class="intro-note intro-note-data"><span class="note-key">BOUNDARY</span><h3>${t('Guest 看到的是虚拟设备','A guest sees virtual devices')}</h3><p>${t('Guest 的请求通过 VirtIO、共享内存或平台定义的通道到达宿主后端，再由驱动访问真实硬件。','A guest request reaches a host backend through VirtIO, shared memory or a platform-defined channel, then a driver accesses physical hardware.')}</p></div></div></section>
 <section id="flow"><div id="hypervisor-reading">${renderHypervisorReading(t)}</div><div class="flow-followup"><h3>${t('从一次请求看懂各层','Read the layers through one request')}</h3><p>${t('Guest App 发起请求，Guest kernel 负责系统调用和前端驱动，队列或共享内存承载请求与数据，宿主后端和真实驱动完成设备访问。Hypervisor 负责隔离、调度和虚拟化基础，VMM 或 Resource Manager 负责更高层的 VM 生命周期。','The guest app starts a request. The guest kernel handles the system call and frontend driver, queues or shared memory carry requests and data, and the host backend and physical driver access the device. The hypervisor provides isolation, scheduling and virtualization primitives, while the VMM or Resource Manager handles higher-level VM lifecycle.')}</p></div></section>
-<section id="android"><div class="section-label">ANDROID · AVF / pKVM</div><h2>${t('Android 的路径：从 AVF 到 pVM','Android path: from AVF to pVM')}</h2><p>${t('Android 13 引入 AVF 安全虚拟化方向。AOSP 的参考架构中，VirtualizationService 管理 pVM 生命周期，crosvm 负责 VMM 工作，pKVM 在 EL2 边界限制 Host 对受保护 Guest 内存的访问，Microdroid 是可运行在 pVM 中的精简 Android。','Android 13 introduced the secure virtualization direction through AVF. In the AOSP reference architecture, VirtualizationService manages pVM lifecycle, crosvm provides VMM functions, pKVM restricts host access to protected guest memory at the EL2 boundary, and Microdroid is a small Android OS that can run in a pVM.')}</p><p>${t('AVF 不是对 TrustZone 的完全替代。前者提供更细粒度、可动态创建的 pVM 环境，后者仍承担许多 SoC 安全功能。','AVF does not fully replace TrustZone. AVF provides a finer-grained, dynamically created pVM environment, while TrustZone still carries many SoC security functions.')}</p><div class="device-comparison"><div><span class="note-key">HOST</span><h3>Android</h3><p>${t('主系统通过 VirtualizationService 发起和管理 Guest。','The host Android system starts and manages guests through VirtualizationService.')}</p></div><div><span class="note-key">GUEST</span><h3>Microdroid / pVM</h3><p>${t('Guest 获得隔离的运行环境，通过约定的虚拟设备和 RPC 与 Host 协作。','The guest gets an isolated environment and cooperates with the host through defined virtual devices and RPC.')}</p></div></div></section>
+<section id="android"><div class="section-label">ANDROID · AVF / pKVM</div>
+<h2>${t('Android 怎样运行受保护的虚拟机？','How does Android run a protected VM?')}</h2>
+<p>${t('Android 13 引入 AVF。以 AOSP 的受保护虚拟机（pVM）为例，看一次创建过程中的分工。','Android 13 introduced AVF. Consider the roles involved in creating a protected VM (pVM) in AOSP.')}</p>
+<dl class="atlas-compare">
+  <div><dt>${t('谁管理','Management')}</dt><dd>${t('宿主 Android 中的 VirtualizationService 管理虚拟机的创建、运行和退出。','VirtualizationService on the Android host manages the VM lifecycle.')}</dd></div>
+  <div><dt>${t('谁运行','Execution')}</dt><dd>${t('crosvm 是用户态的虚拟机监视器（VMM），通过 Linux 的 KVM 接口运行虚拟机。','crosvm is the userspace virtual machine monitor (VMM). It runs a VM through Linux KVM.')}</dd></div>
+  <div><dt>${t('谁隔离','Isolation')}</dt><dd>${t('pKVM 在 EL2 限制宿主对来宾私有内存的访问。','At EL2, pKVM restricts host access to private guest memory.')}</dd></div>
+  <div><dt>${t('里面运行什么','Guest')}</dt><dd>${t('Microdroid 是可运行在 pVM 内的精简 Android 系统。它可通过约定的通道与宿主协作。','Microdroid is a small Android guest that can run in a pVM and communicate with the host over defined channels.')}</dd></div>
+</dl>
+<p>${t('AVF 提供可动态创建的隔离环境。TrustZone 仍承担平台的其他安全功能。','AVF provides dynamically created isolated environments. TrustZone continues to support other platform security functions.')}</p></section>
 <section id="qualcomm"><div class="section-label">QUALCOMM · PUBLIC MATERIAL</div><h2>${t('高通的路径：QHEE、Gunyah 与 KVM','Qualcomm path: QHEE, Gunyah and KVM')}</h2><p>${t('公开 Qualcomm 安全启动资料把 QHEE 写成 REE 启动链中的 Hypervisor 镜像名称。公开 Gunyah 仓库和 Qualcomm Linux 文档则把 Gunyah 描述为 Type-1 Hypervisor，并说明默认 Qualcomm Linux 路径由 Gunyah 运行在 EL2、Linux 运行在 EL1。两组资料的命名和产品范围不同，本页不把它们强行串成统一替换历史。','Public Qualcomm secure-boot material names QHEE as a hypervisor image in the REE boot chain. The public Gunyah repository and Qualcomm Linux documentation describe Gunyah as a Type-1 hypervisor, with the default Qualcomm Linux path placing Gunyah at EL2 and Linux at EL1. The documentation contexts and product scopes differ, so this page does not force them into one replacement history.')}</p><p>${t('Qualcomm Linux 文档也描述 KVM 方案。它要求 Linux 以 EL2 启动并启用 KVM，和默认 Gunyah 路径是两种不同的启动与资源模型。文档还列出 KVM 模式下部分平台服务不支持，因此不能只看到“有 KVM”就推断能力等同。','Qualcomm Linux also documents a KVM path. It requires Linux to start at EL2 with KVM enabled, which is a different boot and resource model from the default Gunyah path. The document lists platform-service limitations in KVM mode, so the presence of KVM alone does not establish equivalent capabilities.')}</p><div class="two-notes"><div><span class="note-key">DOCUMENT NAME</span><h3>QHEE</h3><p>${t('安全启动资料中的 Hypervisor 镜像名称。','Hypervisor image name in secure-boot material.')}</p></div><div><span class="note-key">PUBLIC PROJECT</span><h3>Gunyah</h3><p>${t('公开 Type-1 Hypervisor 项目和 Qualcomm Linux 方案。','Public Type-1 hypervisor project and Qualcomm Linux solution.')}</p></div></div></section>
 ${renderHypervisorScenarios(t)}
 <p>${t('AVF 中的 pVM 指受保护的虚拟机。部分车载资料用 PVM 和 GVM 区分主虚拟机与来宾虚拟机，大小写对应不同含义。','In AVF, pVM means a protected virtual machine. Some automotive sources use PVM and GVM to distinguish a primary VM from a guest VM. Case matters here.')}</p>
@@ -99,7 +108,12 @@ function sourcesPage(){return `<section class="page-intro">${eyebrow('06',t('每
 let glossaryQuery = '';
 let activeTerm = null;
 function termCards(query = '') {
- const entries = findTerms(query);
+ let entries = findTerms(query);
+ if(!query.trim()){
+   const basics=['aosp','binder','hal','aidl','ipc','art'];
+   const rank=item=>basics.includes(item.id)?basics.indexOf(item.id):basics.length+domains.findIndex(d=>d.id===item.domain);
+   entries.sort((a,b)=>rank(a)-rank(b));
+ }
  return entries.length ? entries.map(item => `<button class="glossary-card" data-term="${item.id}" aria-haspopup="dialog"><span class="glossary-card-head"><strong>${item.term}</strong>${item.deprecated ? `<span class="deprecated-label">${t('已弃用','Deprecated')}</span>` : icon('book')}</span><span class="term-full">${item.full}</span><span class="term-name">${v(item.name)}</span><span class="term-definition">${v(item.definition)}</span><span class="term-card-footer">${t('查看解释与官方来源','Read definition & official source')} ↗</span></button>`).join('') : `<div class="empty-state">${t('暂未收录匹配术语，试试 HAL、接口、PCM 或音频。','No matching term yet. Try HAL, interface, PCM or audio.')}</div>`;
 }
 function glossaryPage() {

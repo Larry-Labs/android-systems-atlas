@@ -40,8 +40,13 @@ function position(){
  panel.style.width=`${Math.min(380,Math.max(0,width-2*margin))}px`;
  panel.style.maxHeight=`${Math.min(440,Math.max(0,height-2*margin))}px`;
  let size=panel.getBoundingClientRect(),x,y,side;
- if(right-margin-rect.right-gap>=size.width){side='right';x=rect.right+gap;y=rect.top;}
- else if(rect.left-gap-left-margin>=size.width){side='left';x=rect.left-gap-size.width;y=rect.top;}
+ const pair=anchor.closest('.scene-canvas')?.querySelectorAll('[data-scene-node] rect');
+ const intersects=(x)=>pair&&Array.from(pair).some(node=>{
+  const box=node.getBoundingClientRect();
+  return box.right>x && box.left<x+size.width && box.top<rect.bottom && box.bottom>rect.top;
+ });
+ if(right-margin-rect.right-gap>=size.width&&!intersects(rect.right+gap)){side='right';x=rect.right+gap;y=rect.top;}
+ else if(rect.left-gap-left-margin>=size.width&&!intersects(rect.left-gap-size.width)){side='left';x=rect.left-gap-size.width;y=rect.top;}
  else{
   const above=rect.top-gap-top-margin,below=bottom-margin-rect.bottom-gap;
   side=below>=size.height||below>=above?'bottom':'top';

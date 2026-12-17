@@ -1,7 +1,7 @@
 import { audioNodeExplanations, audioEdgeExplanations } from './audio-explanations.js?v=344aee49d425';
-import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=86472de1c5f2';
+import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=9162b673a0e2';
 // One connected diagram: vertical responsibilities, horizontal collaboration.
-import { sourceTitle } from './source-links.js?v=12527b297d95';
+import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
 const pair=(zh,en)=>({zh,en});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const source=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;

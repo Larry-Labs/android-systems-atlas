@@ -8,7 +8,7 @@ suite = runpy.run_path(str(ROOT / 'tests/browser-smoke.py'))
 browser, evaluate, check, navigate, checks = [suite[k] for k in ['browser','evaluate','check','navigate','checks']]
 base_count = len(checks)
 navigate('glossary')
-check('Glossary contains 84 entries', 'document.querySelectorAll(".glossary-card").length === 84')
+check('Glossary contains 86 entries', 'document.querySelectorAll(".glossary-card").length === 86')
 browser('fill', '#glossary-filter', '原生接口')
 check('Chinese term name search finds JNI', 'document.querySelectorAll(".glossary-card").length === 1 && document.querySelector(".glossary-card").dataset.term === "jni"')
 browser('click', '.glossary-card')

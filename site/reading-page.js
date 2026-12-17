@@ -1,6 +1,6 @@
-import { scenes } from './reading-scenes.js?v=adc4733a1239';
-import { sourcesFor } from './reading-sources.js?v=c434a289c80b';
-import { sceneFigure } from './scene.js?v=2e732f310589';
+import { scenes } from './reading-scenes.js?v=cb003697c531';
+import { sourcesFor } from './reading-sources.js?v=df0e38d04b18';
+import { sceneFigure } from './scene.js?v=1b5a7056f4c1';
 
 const read = (value,t) => Array.isArray(value) ? t(...value) : value;
 

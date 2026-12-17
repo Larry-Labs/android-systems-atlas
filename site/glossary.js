@@ -1,4 +1,4 @@
-import { readingTerms } from './reading-terms.js?v=13fa3ca34cd2';
+import { readingTerms } from './reading-terms.js?v=f9f72bca8180';
 import {termEntries as extraTerms, metadata as extraMetadata} from './glossary-audio-extra.js?v=22c4d708d315';
 import {termEntries as qualcommTerms, metadata as qualcommMetadata} from './glossary-qualcomm.js?v=f01293196faf';
 import {termEntries as driverTerms, metadata as driverMetadata} from './glossary-driver.js?v=8b37b1897416';
@@ -254,10 +254,12 @@ const metadata = [
     "source": "https://source.android.com/docs/automotive/start/what_automotive"
   }
 ];
+import {binderTerms} from './glossary-binder.js?v=66cb7a6a4ae5';
 const content = {...audioTerms,...platformTerms,...driverTerms,...qualcommTerms,...extraTerms,...hypervisorTerms};
-export const glossary = [...metadata,...driverMetadata,...qualcommMetadata,...extraMetadata,...hypervisorMetadata].map(item => ({...item,...content[item.id]})).concat(readingTerms);
+export const glossary = [...metadata,...driverMetadata,...qualcommMetadata,...extraMetadata,...hypervisorMetadata].map(item => ({...item,...content[item.id]})).concat(readingTerms,binderTerms);
 
 export function findTerms(query = '') {
  const q = query.trim().toLocaleLowerCase();
- return glossary.filter(item => [item.term,...(item.aliases||[]),item.full,item.name.zh,item.name.en,item.definition.zh,item.definition.en].join(' ').toLocaleLowerCase().includes(q));
+ return glossary.filter(item => [item.term,...(item.aliases||[]),item.full,item.name.zh,item.name.en,item.definition.zh,item.definition.en].join(' ').toLocaleLowerCase().includes(q))
+   .sort((a,b)=>Number(b.term.toLowerCase()===q)-Number(a.term.toLowerCase()===q));
 }

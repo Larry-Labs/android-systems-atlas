@@ -1,5 +1,5 @@
 import { audioExplanationSources } from './audio-explanations.js?v=344aee49d425';
-import { sourceTitle } from './source-links.js?v=12527b297d95';
+import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
 export const pair = (zh, en) => ({zh, en});
 export const groups = [pair('系统基础','System foundations'),pair('硬件与体验','Hardware & experiences'),pair('平台工程','Platform engineering')];
 export const domains = [

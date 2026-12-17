@@ -1,7 +1,7 @@
 import { audioLocalExplanations } from './audio-explanations.js?v=344aee49d425';
-import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=86472de1c5f2';
+import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=9162b673a0e2';
 // Contextual explanations for grouped teaching nodes, distinct from glossary definitions.
-import { sourceTitle } from './source-links.js?v=12527b297d95';
+import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
 export function handleReadingHelp(target,annotate,t){
  const id=target.dataset.readingHelp;if(!id)return false;
  const item=audioLocalExplanations[id];if(!item)return false;
