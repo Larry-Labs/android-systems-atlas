@@ -1,5 +1,5 @@
 import { audioLocalExplanations } from './audio-explanations.js?v=344aee49d425';
-import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=9162b673a0e2';
+import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=655201ea9200';
 // Contextual explanations for grouped teaching nodes, distinct from glossary definitions.
 import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
 export function handleReadingHelp(target,annotate,t){

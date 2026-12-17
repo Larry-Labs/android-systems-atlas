@@ -1,12 +1,12 @@
 import { audioNodeExplanations, audioEdgeExplanations } from './audio-explanations.js?v=344aee49d425';
-import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=9162b673a0e2';
+import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=655201ea9200';
 // One connected diagram: vertical responsibilities, horizontal collaboration.
 import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
 const pair=(zh,en)=>({zh,en});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const source=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
 const nodes=[
- ["policy",950,205,220,64,"AudioPolicyService",{"zh":"包含 AudioPolicyManager · 输出与路由决策","en":"Contains AudioPolicyManager · output / route decisions"}],
+ ["policy",950,205,220,64,"AudioPolicyService",{"zh":"AudioPolicyManager 负责选路","en":"AudioPolicyManager selects routes"}],
  ["pcm",180,100,180,68,"PCM",{"zh":"应用已有的样本","en":"Samples in the app"}],
  ["java",460,100,210,68,"AudioTrack",{"zh":"Java / Kotlin API","en":"Java / Kotlin API"}],
  ["native",800,100,230,68,"Native AudioTrack",{"zh":"同一应用进程内","en":"In the same app process"}],
@@ -64,6 +64,14 @@ const edges=[
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let mode='both',playing=!reducedMotion.matches,selected='pcm',selectionType='node',translate,afterDraw;
 const read=(value,t)=>typeof value==='string'?value:t(value.zh,value.en);
+import {shortLabel,sizeControl,changeSize} from './diagram-fit.js?v=6972720f0273';
+const shortNames=t=>({
+  policy:t('音频策略','Policy'),pcm:'PCM',java:'AudioTrack',native:t('原生音轨','Native track'),
+  flinger:'AudioFlinger',adapter:'libaudiohal',reply:t('响应','Reply'),command:t('命令','Command'),data:'PCM',
+  stream:t('输出流','Stream'),module:'IModule',backend:'tinyalsa','pcm-core':'ALSA PCM',card:'ASoC / DAPM',
+  ring:t('环形缓冲','Ring buffer'),'dai-driver':t('接口驱动','DAI driver'),'codec-driver':t('编解码驱动','Codec driver'),
+  dma:'DMA','dai-hw':t('控制器','Controller'),'codec-hw':'DAC',speaker:t('扬声器','Speaker')
+});
 function graph(t){
  const r=v=>esc(read(v,t));
  const chosen=selectionType==='edge'?edges.find(e=>e.id===selected):null;
@@ -87,7 +95,7 @@ function graph(t){
  <line x1="145" y1="915" x2="1160" y2="915" class="map-space-boundary"/><text x="720" y="905" class="map-zone-label">${t('用户空间 / 内核边界','USERSPACE / KERNEL BOUNDARY')}</text>
  <text x="210" y="1545" class="map-zone-label">${t('绿色：样本与信号；虚线：软件配置','GREEN: SAMPLES / SIGNALS. DASHED: SOFTWARE CONFIGURATION.')}</text>
  ${edges.map(e=>{const related=chosen?chosen.id===e.id:selectionType==='node'&&(e.from===selected||e.to===selected);return `<a role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" data-map-edge="${e.id}" aria-label="${r(e.label)}" aria-pressed="${chosen?.id===e.id}" class="map-edge ${e.kind} ${related?'selected':''}"><path d="${e.path}" class="edge-hit"/><path d="${e.path}" class="edge-line" marker-end="url(#arrow-${e.kind})"/><text x="${e.lx}" y="${e.ly}" class="edge-label" text-anchor="middle">${r(e.label)}</text>${playing&&e.kind==='data'&&mode!=='control'?`<circle r="4" class="map-particle"><animateMotion dur="2.5s" repeatCount="indefinite" path="${e.path}"/></circle>`:''}</a>`;}).join('')}
- ${nodes.map(n=>`<a role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" data-map-node="${n.id}" aria-label="${r(n.title)} — ${r(n.sub)}" aria-pressed="${selectionType==='node'&&selected===n.id}" class="map-node ${selectionType==='node'&&selected===n.id?'selected':''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="9"/><text x="${n.x+n.w/2}" y="${n.y+28}" class="map-node-title" text-anchor="middle">${r(n.title)}</text><text x="${n.x+n.w/2}" y="${n.y+49}" class="map-node-sub" text-anchor="middle">${r(n.sub)}</text></a>`).join('')}
+ ${nodes.map(n=>`<a role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" data-map-node="${n.id}" aria-label="${r(n.title)} — ${r(n.sub)}" aria-pressed="${selectionType==='node'&&selected===n.id}" class="map-node ${selectionType==='node'&&selected===n.id?'selected':''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="9"/><text x="${n.x+n.w/2}" y="${n.y+28}" class="map-node-title" text-anchor="middle">${r(n.title)}</text><text x="${n.x+n.w/2}" y="${n.y+49}" class="map-node-sub" text-anchor="middle">${r(n.sub)}</text>${shortLabel(n,shortNames(t)[n.id])}</a>`).join('')}
  </svg>`;
 }
 function audioDetail(t){
@@ -98,7 +106,7 @@ function audioDetail(t){
 export function audioLearning(t){
  translate=t;
  return `<div class="architecture-lab" data-view="${mode}"><div class="architecture-intro"><h2 id="audio-map-heading">${t('普通 PCM 播放：层级与协作','Ordinary PCM playback: layers and collaboration')}</h2><p>${t('AudioTrack MODE_STREAM · 普通软件混音 · AIDL / 非 MMAP。','AudioTrack MODE_STREAM · Ordinary software mixing · AIDL / non-MMAP.')}</p></div>
- <div class="map-toolbar"><div class="lab-options" role="group" aria-label="${t('流向视图','Flow view')}">${[['both','完整关系','All relationships'],['data','追踪音频数据','Trace audio data'],['control','追踪控制与返回','Trace control and replies']].map(([v,zh,en])=>`<button data-flow-view="${v}" aria-pressed="${mode===v}">${t(zh,en)}</button>`).join('')}</div><div class="map-actions" role="group" aria-label="${t('图操作','Diagram controls')}"><button data-flow-action="play" aria-pressed="${playing}" ${reducedMotion.matches?'disabled':''}>${playing?t('暂停动画','Pause animation'):t('继续动画','Resume animation')}</button><button class="subtle-button" data-map-expand aria-expanded="false">${t('放大图','Expand diagram')} ↗</button></div></div>
+ <div class="map-toolbar"><div class="lab-options" role="group" aria-label="${t('流向视图','Flow view')}">${[['both','完整关系','All relationships'],['data','追踪音频数据','Trace audio data'],['control','追踪控制与返回','Trace control and replies']].map(([v,zh,en])=>`<button data-flow-view="${v}" aria-pressed="${mode===v}">${t(zh,en)}</button>`).join('')}</div><div class="map-actions" role="group" aria-label="${t('图操作','Diagram controls')}"><button data-flow-action="play" aria-pressed="${playing}" ${reducedMotion.matches?'disabled':''}>${playing?t('暂停动画','Pause animation'):t('继续动画','Resume animation')}</button>${sizeControl(t)}<button class="subtle-button" data-map-expand aria-expanded="false">${t('放大图','Expand diagram')} ↗</button></div></div>
  <p class="motion-note">${reducedMotion.matches?t('已遵循减少动态效果设置：静态阅读','Reduced-motion preference: static reading'):t('光点仅示意数据方向；控制与返回保持静态，不表示持续开流或真实时序。','Dots indicate data direction only. Control and reply paths stay static; this is not repeated setup or real timing.')}</p><div class="map-legend"><span class="data">━▶ ${t('音频 / 数据路径','Audio / data path')}</span><span class="control">┄▶ ${t('控制 / 建立关系','Control / setup')}</span><span class="reply">···▶ ${t('响应 / 返回','Reply / return')}</span></div>
  <div class="architecture-viewport" tabindex="0" role="region" aria-label="${t('架构图，可滚动查看；放大后支持上下左右滚动；Tab 选择节点与连线','Architecture diagram; scroll to explore, in both directions when enlarged; Tab to nodes and edges')}">${graph(t)}</div>
 
@@ -122,10 +130,10 @@ function setExpanded(expanded,{reset=false,focus=false}={}){
  const button=lab.querySelector('[data-map-expand]');
  button.setAttribute('aria-expanded',String(expanded));
  button.textContent=expanded?translate('退出全屏 ↙','Exit full screen ↙'):translate('放大图 ↗','Expand diagram ↗');
- if(reset){const viewport=lab.querySelector('.architecture-viewport');viewport.scrollLeft=0;viewport.scrollTop=0;}
+ if(reset){changeSize(lab,false,translate);const viewport=lab.querySelector('.architecture-viewport');viewport.scrollLeft=0;viewport.scrollTop=0;}
  if(focus||expanded)button.focus({preventScroll:true});
 }
-function draw(focus){const root=document.querySelector('#audio-flow');if(!root)return;closeDiagramPopover();const expanded=root.querySelector('.architecture-lab')?.classList.contains('expanded');const viewport=root.querySelector('.architecture-viewport');const left=viewport?.scrollLeft||0,top=viewport?.scrollTop||0;const dialogScroll=root.querySelector('.diagram-fullscreen')?.scrollTop||0;const panel=root.querySelector('#term-popover');if(panel)document.body.append(panel);root.querySelector('.diagram-fullscreen')?.close();root.innerHTML=audioLearning(translate);setExpanded(!!expanded);if(expanded)root.querySelector('.diagram-fullscreen').scrollTop=dialogScroll;const next=root.querySelector('.architecture-viewport');next.scrollLeft=left;next.scrollTop=top;afterDraw?.(root);if(focus)root.querySelector(focus)?.focus({preventScroll:true});}
+function draw(focus){const root=document.querySelector('#audio-flow');if(!root)return;closeDiagramPopover();const expanded=root.querySelector('.architecture-lab')?.classList.contains('expanded');const viewport=root.querySelector('.architecture-viewport');const detail=viewport?.closest('.detail-size');const left=viewport?.scrollLeft||0,top=viewport?.scrollTop||0;const dialogScroll=root.querySelector('.diagram-fullscreen')?.scrollTop||0;const panel=root.querySelector('#term-popover');if(panel)document.body.append(panel);root.querySelector('.diagram-fullscreen')?.close();root.innerHTML=audioLearning(translate);if(detail)changeSize(root.querySelector('.architecture-lab'),true,translate);setExpanded(!!expanded);if(expanded)root.querySelector('.diagram-fullscreen').scrollTop=dialogScroll;const next=root.querySelector('.architecture-viewport');next.scrollLeft=left;next.scrollTop=top;afterDraw?.(root);if(focus)root.querySelector(focus)?.focus({preventScroll:true});}
 export function handleLearning(target,annotate){afterDraw=annotate;let focus;
  const isDetail=target.matches('[data-map-node],[data-map-edge]');
  if(isDetail&&isDiagramPopoverAnchor(target)){closeDiagramPopover({restoreFocus:true});return true;}

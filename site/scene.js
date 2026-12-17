@@ -1,20 +1,19 @@
-import { closeDiagramPopover, isDiagramPopoverAnchor, showDiagramPopover } from './diagram-popover.js?v=9162b673a0e2';
+import { closeDiagramPopover, isDiagramPopoverAnchor, showDiagramPopover } from './diagram-popover.js?v=655201ea9200';
 import { sourcesFor } from './reading-sources.js?v=df0e38d04b18';
 
 // The two columns share a row boundary. Links run in the gutters between adjacent nodes.
-const columns = [166, 614];
-const nodeWidth = 254;
-const nodeHeight = 74;
-const rowPitch = 160;
-const top = 42;
+const wide={width:908,columns:[166,614],nodeWidth:254,nodeHeight:74,rowPitch:160,top:42};
+const narrow={width:400,columns:[9,243],nodeWidth:148,nodeHeight:82,rowPitch:186,top:38};
 const scenes = new Map();
 const preferences = new Map();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const read = (value, t) => Array.isArray(value) ? t(...value) : value;
 
-function connector(from, to, paired) {
-  const offset = paired ? 16 : 0;
+function connector(from, to, paired, layout) {
+  const {columns,nodeHeight,nodeWidth,width}=layout;
+  const compact=layout===narrow;
+  const offset = paired ? (compact?9:16) : 0;
   if (from.y === to.y) {
     const right = from.x < to.x;
     const y = from.y + nodeHeight / 2 + (right ? -offset : offset);
@@ -26,10 +25,14 @@ function connector(from, to, paired) {
   if (from.x !== to.x) {
     const mid = (from.y + nodeHeight + to.y) / 2;
     return {path:`M${from.x+25} ${from.y+nodeHeight} V${mid} H${to.x+nodeWidth-25} V${to.y}`,
-      x:517,y:mid-9};
+      x:compact?width/2:517,y:mid-9};
   }
   const down = from.y < to.y;
   const x = from.x + nodeWidth / 2 + (down ? -offset : offset);
+  if(compact) return {
+    path:`M${x} ${down?from.y+nodeHeight:from.y} V${down?to.y:to.y+nodeHeight}`,
+    x:x+(down?-39:39), y:(from.y+nodeHeight+to.y)/2+2
+  };
   return {
     path: `M${x} ${down ? from.y + nodeHeight : from.y} V${down ? to.y : to.y + nodeHeight}`,
     x: x + (paired && down ? -16 : 16), y: (from.y + nodeHeight + to.y) / 2 + 4,
@@ -38,7 +41,28 @@ function connector(from, to, paired) {
 }
 
 const palette = {data:'#25756b', control:'#a16c2c', reply:'#527d99', relation:'#637b70'};
-function canvas(id, scene, t) {
+// Keep both participants visible. Wrap labels inside their own lane on narrow screens.
+const measure=document.createElement('canvas').getContext('2d');
+function compactText(value,x,y,width,style,stroke=false) {
+  const size=style==='map-node-title'?15:13;
+  measure.font=(size===15?'bold ':'')+size+'px sans-serif';
+  const units=value.match(/[a-zA-Z0-9_.]+|./gu)||[];
+  let lines=[''];
+  for (const word of units) {
+    const line=lines.at(-1)+word;
+    if (lines.length===1 && lines[0] && measure.measureText(line).width>width) lines.push(word.trimStart());
+    else lines[lines.length-1]=line;
+  }
+  const spans=lines.map((line,i)=>{
+    const fit=measure.measureText(line).width>width-3?` textLength="${width-3}" lengthAdjust="spacingAndGlyphs"`:'';
+    return `<tspan x="${x}" dy="${i?size+2:0}"${fit}>${escape(line.trim())}</tspan>`;
+  });
+  return `<text class="${style}" text-anchor="middle" y="${y-(lines.length-1)*8}"${stroke?' paint-order="stroke"':''}>${spans.join('')}</text>`;
+}
+
+function canvas(id, scene, t, compact=false) {
+  const layout=compact?narrow:wide;
+  const {width,columns,nodeWidth,nodeHeight,top,rowPitch}=layout;
   const label = value => escape(read(value,t));
   const points = new Map();
   const bands = scene.rows.map(([title, left, right], row) => {
@@ -46,6 +70,8 @@ function canvas(id, scene, t) {
     for (const [col, node] of [left, right].entries()) {
       points.set(node.id, {...node, x: columns[col], y});
     }
+    if(compact)return `<rect class="map-band ${row%2?'native-band':''}" x="3" y="${y-32}" width="394" height="122" rx="12"/>
+      <text x="200" y="${y-11}" text-anchor="middle" class="scene-tier">${label(title)}</text>`;
     return `<rect class="map-band ${row % 2 ? 'native-band' : ''}" x="16" y="${y-20}" width="876" height="114" rx="14"/>
       <text x="34" y="${y+42}" class="scene-tier">${label(title)}</text>`;
   }).join('');
@@ -56,21 +82,27 @@ function canvas(id, scene, t) {
     const {from, to, kind, title} = edge;
     const a = points.get(from), b = points.get(to);
     const paired = scene.edges.some(other => other.from === to && other.to === from);
-    const line = connector(a,b,paired);
+    const line = connector(a,b,paired,layout);
+    const horizontal=a.y===b.y;
+    const diagonal=a.x!==b.x && !horizontal;
+    const edgeText=compact?compactText(read(title,t),line.x,
+      line.y+(horizontal?(a.x<b.x?-4:4):0),diagonal?155:horizontal?76:68,'edge-label',true):`<text class="edge-label" x="${line.x}" y="${line.y}" text-anchor="${line.anchor || 'middle'}">${label(title)}</text>`;
     const arrow = kind === 'relation' ? '' : `marker-end="url(#${id}-arrow-${kind})"`;
     const motion = kind === 'data' && !reduce.matches && scene.flow !== false
       ? `<circle class="scene-dot" r="4"><animateMotion path="${line.path}" dur="3.4s" repeatCount="indefinite"/></circle>` : '';
     return `<g role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" class="map-edge ${kind}" data-scene-edge="${index}"
         aria-label="${label(a.title)} · ${label(title)} · ${label(b.title)}">
       <path d="${line.path}" class="edge-hit"/><path d="${line.path}" class="edge-line" ${arrow}/>
-      ${motion}<text class="edge-label" x="${line.x}" y="${line.y}" text-anchor="${line.anchor || 'middle'}">${label(title)}</text></g>`;
+      ${motion}${edgeText}</g>`;
   }).join('');
   const nodes = [...points.values()].map(({x,y,id,title,sub}) =>
     `<g role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" class="map-node" data-scene-node="${id}" aria-label="${label(title)} · ${label(sub)}">
       <rect x="${x}" y="${y}" width="${nodeWidth}" height="${nodeHeight}" rx="10"/>
+      ${compact?compactText(read(title,t),x+nodeWidth/2,y+26,nodeWidth-8,'map-node-title')+
+        compactText(read(sub,t),x+nodeWidth/2,y+61,nodeWidth-8,'map-node-sub'):`
       <text class="map-node-title" x="${x+nodeWidth/2}" y="${y+31}">${label(title)}</text>
-      <text class="map-node-sub" x="${x+nodeWidth/2}" y="${y+54}">${label(sub)}</text></g>`).join('');
-  return `<svg class="scene-canvas" viewBox="0 0 908 ${rowPitch * scene.rows.length - 2}" role="group" aria-label="${label(scene.title)}">
+      <text class="map-node-sub" x="${x+nodeWidth/2}" y="${y+54}">${label(sub)}</text>`}</g>`).join('');
+  return `<svg class="scene-canvas${compact?' compact':''}" viewBox="0 0 ${width} ${rowPitch * scene.rows.length - (compact?48:2)}" role="group" aria-label="${label(scene.title)}">
     <title>${label(scene.title)}</title><desc>${label(scene.summary)}</desc><defs>${markers}</defs>${bands}${edges}${nodes}</svg>`;
 }
 
@@ -93,11 +125,30 @@ export function sceneFigure(id, scene, t) {
     <div class="architecture-lab scene" data-scene="${id}" data-view="${state.view}" data-paused="${state.paused}">
       <div class="architecture-intro"><h2>${escape(read(scene.title,t))}</h2><p>${escape(read(scene.summary,t))}</p></div>
       <div class="map-toolbar"><div class="lab-options" role="group" aria-label="${t('筛选连线','Filter connections')}">${filters}</div>
-      <div class="map-actions">${play ? `<button class="subtle-button" data-scene-play ${reduce.matches?'hidden':''}>${state.paused?t('继续动画','Resume'):t('暂停动画','Pause')}</button>` : ''}
-        <button class="subtle-button" data-scene-expand aria-expanded="false">${t('放大图 ↗','Expand diagram ↗')}</button></div></div>
+      <div class="map-actions"><button class="subtle-button" data-scene-size aria-pressed="false">${t('放大细节','Zoom in')}</button>${play ? `<button class="subtle-button" data-scene-play ${reduce.matches?'hidden':''}>${state.paused?t('继续动画','Resume'):t('暂停动画','Pause')}</button>` : ''}
+        <button class="subtle-button" data-scene-expand aria-label="${t('放大图','Expand diagram')} · ${escape(read(scene.title,t))}" aria-expanded="false">${t('放大图 ↗','Expand diagram ↗')}</button></div></div>
       <div class="map-legend">${used.map(k=>`<span class="${k}">${marks[k]} ${names[k]}</span>`).join('')}</div>
-      <div class="architecture-viewport" role="region" tabindex="0" aria-label="${escape(read(scene.title,t))}">${canvas(id,scene,t)}</div>
+      <div class="architecture-viewport" role="region" tabindex="0" aria-label="${escape(read(scene.title,t))}">${canvas(id,scene,t,innerWidth<840)}</div>
     </div></figure>`;
+}
+
+function fitScene(root,t) {
+  const view=root.querySelector('.architecture-viewport');
+  const compact=view.clientWidth<730 && !root.classList.contains('detail-size');
+  if (compact===view.firstElementChild.classList.contains('compact')) return;
+  const id=root.dataset.scene;
+  view.innerHTML=canvas(id,scenes.get(id),t,compact);
+}
+
+export function observeScenes(t) {
+  const observer=new ResizeObserver(entries=>{
+    for (const {target} of entries) if(target.isConnected)fitScene(target,t);
+  });
+  for(const root of document.querySelectorAll('[data-scene]')) {
+    fitScene(root,t);
+    observer.observe(root);
+  }
+  return ()=>observer.disconnect();
 }
 
 function expand(root, button, t) {
@@ -119,8 +170,15 @@ function expand(root, button, t) {
     modal.showModal();
   }
   root.classList.toggle('expanded', !dialog);
+  root.classList.remove('detail-size');
+  const zoom=root.querySelector('[data-scene-size]');
+  zoom.textContent=t('放大细节','Zoom in');
+  zoom.setAttribute('aria-pressed','false');
+  fitScene(root,t);
+  root.querySelector('.architecture-viewport').scrollTo(0,0);
   button.setAttribute('aria-expanded',String(!dialog));
   button.textContent = dialog ? t('放大图 ↗','Expand diagram ↗') : t('退出全屏 ↙','Exit full screen ↙');
+  button.setAttribute('aria-label',button.textContent+' · '+root.querySelector('h2').textContent);
   button.focus({preventScroll:true});
 }
 
@@ -134,7 +192,12 @@ export function handleScene(target, annotate, t) {
     return true;
   }
   closeDiagramPopover();
-  if (target.hasAttribute('data-scene-expand')) {
+  if (target.hasAttribute('data-scene-size')) {
+    const detail=root.classList.toggle('detail-size');
+    target.setAttribute('aria-pressed',String(detail));
+    target.textContent=detail?t('适应宽度','Fit width'):t('放大细节','Zoom in');
+    fitScene(root,t);
+  } else if (target.hasAttribute('data-scene-expand')) {
     expand(root,target,t);
   } else if (target.hasAttribute('data-scene-play')) {
     state.paused = !state.paused;
@@ -164,6 +227,6 @@ reduce.addEventListener('change',()=>{
     button.hidden = reduce.matches;
     const id = root.dataset.scene;
     const t = (zh,en) => document.documentElement.lang === 'en' ? en : zh;
-    root.querySelector('.architecture-viewport').innerHTML = canvas(id,scenes.get(id),t);
+    root.querySelector('.architecture-viewport').innerHTML = canvas(id,scenes.get(id),t,root.querySelector('.scene-canvas').classList.contains('compact'));
   }
 });

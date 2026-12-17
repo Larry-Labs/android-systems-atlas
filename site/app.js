@@ -1,18 +1,19 @@
-import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=bc1193408db2';
-import { handleScene } from './scene.js?v=1b5a7056f4c1';
-import { renderHypervisorScenarios, handleScenarioHelp } from './hypervisor-scenarios.js?v=caa9fb17ed06';
-import { closeDiagramPopover } from './diagram-popover.js?v=9162b673a0e2';
-import { handleReadingHelp, observeReadingAnimations } from './reading-help.js?v=8901e349fd02';
+import { evolution, qualcommReading, audioExtras, processMap, hasScene, readingPage } from './reading-page.js?v=1ef3e00c106d';
+import { handleScene, observeScenes } from './scene.js?v=c4e57159bcd2';
+import { renderHypervisorScenarios, handleScenarioHelp } from './hypervisor-scenarios.js?v=2d23733827b1';
+import { closeDiagramPopover } from './diagram-popover.js?v=655201ea9200';
+import { handleReadingHelp, observeReadingAnimations } from './reading-help.js?v=c941f5530a37';
 import { renderAudioReading, handleAudioReading } from './audio-reading.js?v=2ac1805317c8';
-import { renderHypervisorReading, handleHypervisorReading } from './hypervisor-reading.js?v=be1f58c926ab';
+import { renderHypervisorReading, handleHypervisorReading } from './hypervisor-reading.js?v=4afc8adce29d';
 import { renderTermDetail } from './term-detail.js?v=dfb855ac100f';
-import {audioLearning, handleLearning, foundationViews} from './learning.js?v=2e97065d0355';
+import {audioLearning, handleLearning, foundationViews} from './learning.js?v=533ef00d158d';
 import { createTermPopover } from './term-popover.js?v=a585f6a60181';
 import { glossary, findTerms } from './glossary.js?v=8e6660169284';
 import {domains, groups, layers, sources, audioSources} from './data.js?v=abffea7540fa';
 import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
 import {question,continueReading,bindChapters} from './navigation.js?v=322a40223af5';
-let unbindChapters;
+import {changeSize} from './diagram-fit.js?v=6972720f0273';
+let unbindChapters, stopScenes;
 let lang = 'zh';
 try { lang = localStorage.getItem('atlas-language') === 'en' ? 'en' : 'zh'; } catch { /* Storage is optional; reading works without it. */ }
 let selectedLayer = null;
@@ -165,7 +166,7 @@ function annotateTerms(root) {
  }
 }
 
-function render(preserveScroll=false){unbindChapters?.();closeDiagramPopover();termPopover.close();const scroll=window.scrollY;shell();const r=route();let html;if(r==='home')html=home();else if(r==='domains')html=domainsPage();else if(r==='differences')html=differencesPage();else if(r==='qualcomm')html=qualcommPage();else if(r==='sources')html=sourcesPage();else if(r==='glossary')html=glossaryPage();else{const d=r.startsWith('domain/')?domains.find(d=>d.id===r.split('/')[1]):null;html=d?(d.id==='audio'?audioPage(d):d.id==='virtualization'?hypervisorPage(d):hasScene(d.id)?readingPage(d,topicHeader(d,true),t):outlinePage(d)):`<section class="page-intro"><h1>${t('这个页面还不在图谱里','This page is not on the map')}</h1><a class="button primary" href="#/home">${t('回到架构全景','Back to the atlas')}</a></section>`;}$('#main').innerHTML=html;if(r.startsWith('domain/')&&$('#main article'))$('#main article').insertAdjacentHTML('beforeend',continueReading(r.split('/')[1],domains,t,arrow));unbindChapters=bindChapters(t);document.body.dataset.renderedRoute=r;annotateTerms($('#main'));observeReadingAnimations();closeMenu();if(preserveScroll)window.scrollTo(0,scroll);else window.scrollTo(0,0);}
+function render(preserveScroll=false){unbindChapters?.();stopScenes?.();closeDiagramPopover();termPopover.close();const scroll=window.scrollY;shell();const r=route();let html;if(r==='home')html=home();else if(r==='domains')html=domainsPage();else if(r==='differences')html=differencesPage();else if(r==='qualcomm')html=qualcommPage();else if(r==='sources')html=sourcesPage();else if(r==='glossary')html=glossaryPage();else{const d=r.startsWith('domain/')?domains.find(d=>d.id===r.split('/')[1]):null;html=d?(d.id==='audio'?audioPage(d):d.id==='virtualization'?hypervisorPage(d):hasScene(d.id)?readingPage(d,topicHeader(d,true),t):outlinePage(d)):`<section class="page-intro"><h1>${t('这个页面还不在图谱里','This page is not on the map')}</h1><a class="button primary" href="#/home">${t('回到架构全景','Back to the atlas')}</a></section>`;}$('#main').innerHTML=html;if(r.startsWith('domain/')&&$('#main article'))$('#main article').insertAdjacentHTML('beforeend',continueReading(r.split('/')[1],domains,t,arrow));unbindChapters=bindChapters(t);stopScenes=observeScenes(t);document.body.dataset.renderedRoute=r;annotateTerms($('#main'));observeReadingAnimations();closeMenu();if(preserveScroll)window.scrollTo(0,scroll);else window.scrollTo(0,0);}
 function closeMenu(){document.body.classList.remove('nav-open');$('#scrim').hidden=true;$('#menu-button')?.setAttribute('aria-expanded','false');}
 function searchResults(query='') {
  const q=query.trim().toLowerCase();
@@ -184,6 +185,12 @@ document.addEventListener('click',e=>{
  if(target.hasAttribute('data-term-language')){lang=lang==='zh'?'en':'zh';try{localStorage.setItem('atlas-language',lang);}catch{}render(true);termDialogContent();$('#term-dialog [data-term-language]').focus();return;}
  if(target.dataset.lang){if(lang===target.dataset.lang)return;lang=target.dataset.lang;try{localStorage.setItem('atlas-language',lang);}catch{}render(true);return;}
  if(target.dataset.layer){selectedLayer=target.dataset.layer;$('#architecture-map').innerHTML=mapMarkup();annotateTerms($('#architecture-map'));if($('#map-dialog').open)$('#expanded-map').innerHTML=mapMarkup();const area=$('#map-dialog').open?$('#expanded-map'):$('#architecture-map');area.querySelector(`[data-layer="${selectedLayer}"]`).focus({preventScroll:true});return;}
+ if(target.hasAttribute('data-size-toggle')){
+   const root=target.closest('.architecture-lab');
+   closeDiagramPopover();
+   changeSize(root,!root.classList.contains('detail-size'),t);
+   return;
+ }
  if(handleScene(target,annotateTerms,t))return;
  if(handleReadingHelp(target,annotateTerms,t))return;
  if(handleLearning(target,annotateTerms))return;

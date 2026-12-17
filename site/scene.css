@@ -37,6 +37,49 @@
   .scene .map-toolbar{gap:4px 12px}
   .scene .lab-options:empty{display:none}
   .scene .map-legend{padding-inline:16px}
-  .scene.expanded .scene-canvas{min-width:920px}
 }
+.scene .scene-canvas,.scene.expanded .scene-canvas{min-width:0}
+.scene .scene-canvas.compact{max-width:540px;margin:auto}
+.scene-canvas.compact .map-node-title{font-size:15px}
+.scene-canvas.compact .map-node-sub,.scene-canvas.compact .edge-label{font-size:13px}
+.scene-canvas.compact .scene-tier{font-size:13px}
+.scene .map-actions [data-scene-size]{display:none}
+.scene.detail-size .scene-canvas{min-width:920px}
+.scene .map-actions{flex-wrap:wrap}
+.scene .architecture-viewport{scrollbar-color:#699086 #e4ece6}
+@media(max-width:950px){
+  .scene .map-actions [data-scene-size]{display:inline-flex}
+  .scene .map-actions button{padding-inline:8px}
+  .scene .map-actions{gap:6px}
+  .scene.expanded .architecture-intro p{display:none}
+  .scene.expanded .architecture-intro{padding:12px 16px 0}
+  .scene.expanded .architecture-intro h2{font-size:17px}
+  .scene.expanded .map-actions{padding-block:4px;margin-block:0}
+  .scene.expanded .architecture-viewport{height:auto;min-height:0}
+}
+/* Dense graphs retain every endpoint and route. A short name fits the overview. */
+.architecture-lab:not(.scene){container-type:inline-size}
+.architecture-lab .compact-name{visibility:hidden}
+.architecture-lab .map-actions [data-size-toggle]{display:none}
+.architecture-lab:not(.expanded,.detail-size) .atlas-canvas{min-width:0}
+@container (width < 840px){
+  .architecture-lab .map-actions [data-size-toggle]{display:inline-flex}
+  .architecture-lab .map-actions{flex-wrap:wrap;gap:6px}
+  .architecture-lab:not(.detail-size) .atlas-canvas{min-width:0;width:100%;height:auto}
+  .architecture-lab:not(.detail-size) .atlas-canvas .compact-name{visibility:visible;fill:#173f38;font-weight:600}
+  .architecture-lab:not(.detail-size) .atlas-canvas :is(.map-node-title,.map-node-sub,.edge-label,.map-zone-label,.map-tier-label,.hyper-column,.hyper-channel-title){visibility:hidden}
+  .architecture-lab:not(.detail-size) .atlas-canvas .map-tier-number{font-size:36px;fill:#214f45}
+  .architecture-lab:not(.detail-size) .atlas-canvas .edge-line{stroke-width:3}
+  .architecture-lab:not(.detail-size) .atlas-canvas .map-node rect{stroke-width:2.5}
+  .architecture-lab:not(.detail-size) .atlas-canvas .map-particle{r:7px}
+  .architecture-lab .hyper-scroll-note{display:none}
+  .architecture-lab.expanded .architecture-intro p,.architecture-lab.expanded .motion-note{display:none}
+  .architecture-lab.expanded .architecture-intro{padding:12px 16px 0}
+  .architecture-lab.expanded .map-actions{padding:0;margin:0;border:0}
+  .architecture-lab.expanded:not(.detail-size) .architecture-viewport{height:min(54dvh,135cqw)}
+}
+.architecture-lab.detail-size:not(.scene) .atlas-canvas{min-width:1150px}
+.architecture-lab.detail-size .atlas-canvas.hyper-canvas{min-width:980px}
+.architecture-lab.detail-size .architecture-viewport{max-height:72dvh;overflow:auto}
+.architecture-lab .architecture-viewport{scrollbar-color:#739989 #f1f4ef}
 @media(prefers-reduced-motion:reduce){.scene-dot{display:none}}

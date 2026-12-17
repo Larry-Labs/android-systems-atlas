@@ -1,4 +1,4 @@
-import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=9162b673a0e2';
+import { showDiagramPopover, closeDiagramPopover, isDiagramPopoverAnchor } from './diagram-popover.js?v=655201ea9200';
 import { sourceTitle } from './source-links.js?v=4805b0e9fa2f';
 
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,6 +77,12 @@ let selectionType = 'node';
 let translate;
 const edgeColors = {data:'#25756b', control:'#a16c2c', reply:'#527d99'};
 
+import {shortLabel,sizeControl,changeSize} from './diagram-fit.js?v=6972720f0273';
+const shortNames=t=>({
+  'guest-app':t('应用','Guest app'),'guest-os':t('来宾内核','Guest OS'),virtio:t('前端','Frontend'),vmm:'VMM',
+  'host-os':t('后端','Backend'),shared:t('共享通道','Queue'),driver:t('宿主驱动','Driver'),
+  hypervisor:'Hypervisor',firmware:t('安全固件','Firmware'),hardware:t('物理设备','Device')
+});
 function graph(t) {
   const r = value => escape(read(value,t));
   return `<svg class="atlas-canvas hyper-canvas" viewBox="0 0 980 790" xmlns="http://www.w3.org/2000/svg" aria-labelledby="hyper-title hyper-desc">
@@ -100,7 +106,7 @@ function graph(t) {
       const related = selectionType==='edge' ? selected===e.id : e.from===selected||e.to===selected;
       return `<g role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="${r(e.label)}" aria-pressed="${selectionType==='edge'&&selected===e.id}" data-hyper-edge="${e.id}" class="map-edge ${e.kind} ${related?'selected':''}"><path d="${e.path}" class="edge-hit"/><path d="${e.path}" class="edge-line" marker-end="url(#hyper-${e.kind})"/><text x="${e.lx}" y="${e.ly}" class="edge-label" text-anchor="middle">${r(e.label)}</text>${playing&&e.kind==='data'&&mode!=='control'?`<circle r="3.4" class="map-particle"><animateMotion dur="3.5s" repeatCount="indefinite" path="${e.path}"/></circle>`:''}</g>`;
     }).join('')}
-    ${nodes.map(n=>`<g role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="${r(n.title)} — ${r(n.sub)}" aria-pressed="${selectionType==='node'&&selected===n.id}" data-hyper-node="${n.id}" class="map-node ${selectionType==='node'&&selected===n.id?'selected':''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="9"/><text x="${n.x+n.w/2}" y="${n.y+25}" class="map-node-title" text-anchor="middle">${r(n.title)}</text><text x="${n.x+n.w/2}" y="${n.y+45}" class="map-node-sub" text-anchor="middle">${r(n.sub)}</text></g>`).join('')}
+    ${nodes.map(n=>`<g role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" aria-label="${r(n.title)} — ${r(n.sub)}" aria-pressed="${selectionType==='node'&&selected===n.id}" data-hyper-node="${n.id}" class="map-node ${selectionType==='node'&&selected===n.id?'selected':''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="9"/><text x="${n.x+n.w/2}" y="${n.y+25}" class="map-node-title" text-anchor="middle">${r(n.title)}</text><text x="${n.x+n.w/2}" y="${n.y+45}" class="map-node-sub" text-anchor="middle">${r(n.sub)}</text>${shortLabel(n,shortNames(t)[n.id])}</g>`).join('')}
     </svg>`;
 }
 
@@ -119,7 +125,7 @@ export function renderHypervisorReading(t) {
     <header class="architecture-intro"><h2>${t('虚拟机 I/O：从 Guest 到物理设备','VM I/O: from guest to physical device')}</h2><p>${t('ARM64 · VirtIO 示例。纵向读权限级别，横向看 Guest、共享通道与宿主怎样协作。','ARM64 · VirtIO example. Read exception levels vertically, and guest, shared channel and host cooperation horizontally.')}</p></header>
     <div class="map-toolbar">
       <div class="lab-options" role="group" aria-label="${t('流向视图','Flow view')}">${[['both','完整关系','All relationships'],['data','追踪数据','Trace data'],['control','追踪控制与返回','Trace control and replies']].map(([v,zh,en])=>`<button data-hyper-view="${v}" aria-pressed="${mode===v}">${t(zh,en)}</button>`).join('')}</div>
-      <div class="map-actions" role="group" aria-label="${t('图操作','Diagram controls')}"><button data-hyper-action="play" aria-pressed="${playing}" ${reducedMotion.matches?'disabled':''}>${playLabel(t)}</button><button class="subtle-button" data-hyper-expand aria-expanded="false">${t('放大图 ↗','Expand diagram ↗')}</button></div>
+      <div class="map-actions" role="group" aria-label="${t('图操作','Diagram controls')}"><button data-hyper-action="play" aria-pressed="${playing}" ${reducedMotion.matches?'disabled':''}>${playLabel(t)}</button>${sizeControl(t)}<button class="subtle-button" data-hyper-expand aria-expanded="false">${t('放大图 ↗','Expand diagram ↗')}</button></div>
     </div>
     <p class="motion-note">${motionNote(t)}</p>
     <p class="motion-note hyper-scroll-note">${t('横向滑动可查看宿主与物理设备，也可打开全屏。','Scroll sideways to see the host and device, or open the full-screen view.')}</p>
@@ -149,6 +155,7 @@ function draw(root) {
 
 function setExpanded(root, expanded) {
   closeDiagramPopover();
+  changeSize(root,false,translate);
   let dialog = root.closest('.diagram-fullscreen');
   const button = root.querySelector('[data-hyper-expand]');
   if (expanded) {
