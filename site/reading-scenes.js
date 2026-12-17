@@ -475,5 +475,113 @@ export const scenes = {
       [["Android 版本", "Android versions"],["Android 7.0 引入文件级加密和 Direct Boot。搭载 Android 10 或更高版本出厂的设备须使用文件级加密。", "Android 7.0 introduced file-based encryption and Direct Boot. Launching with Android 10 or higher requires file-based encryption."]],
       [["设备形态", "Device forms"],["车载多用户环境可能有独立的前台用户与后台系统用户，解锁状态要按用户判断。", "In a multi-user car the foreground user and background system user can differ. Check unlock state per user."]]
     ]
+  },
+  security: {
+    title: ["开机时，谁验证系统镜像？", "Who verifies the system image at boot?"],
+    summary: ["从锁定设备的一条 Android Verified Boot 验证链看，区分启动时验证与运行时读块校验。", "Follow a locked device using Android Verified Boot. Separate boot checks from block verification during reads."],
+    refs: ["avb2", "verify", "avb", "bootloader", "ab"],
+    flow: false,
+    rows: [
+      [["启动验证", "Boot checks"],
+        {id: "a",title: ["引导加载程序", "Bootloader"],sub: ["沿信任链启动", "Follow the trust chain"],detail: ["从硬件信任根开始，前一阶段检查下一阶段，引导加载程序使用受信任的密钥校验签名。", "Starting at a hardware root of trust, each stage checks the next. The bootloader uses trusted keys to verify signatures."]},
+        {id: "b",title: "vbmeta",sub: ["签名元数据", "Signed metadata"],detail: ["签名保护分区摘要、哈希树描述符或委托给另一组密钥的分区信息。", "Signed metadata covers hashes, hash tree descriptors or delegated partition information."]}
+      ],
+      [["分区校验", "Partitions"],
+        {id: "c",title: ["启动镜像", "Boot image"],sub: ["按摘要校验", "Verify a digest"],detail: ["较小的分区可以在加载时读取并对照预期摘要。", "A smaller partition can be read and checked against its expected digest at load time."]},
+        {id: "d",title: "dm-verity",sub: ["按块校验", "Verify blocks on read"],detail: ["内核可利用经过认证的根摘要和哈希树检查读出的块，适用于较大的只读分区。", "The kernel can use an authenticated root digest and hash tree to check blocks read from a large read-only partition."]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "b",kind: "control",title: ["验证签名", "Verify signature"],detail: ["校验密钥是否受信任并检查签名，同时按策略检查回滚索引。", "Check trust in the key and signature and apply rollback index checks."]},
+      {from: "a",to: "c",kind: "control",title: ["比对摘要", "Check digest"],detail: ["依据可信描述符检查启动所需镜像。", "Check required images using trusted descriptors."]},
+      {from: "b",to: "d",kind: "relation",title: ["根摘要", "Root digest"],detail: ["引导阶段将受保护的验证参数传递给后续阶段，内核据此验证读取的数据。", "Authenticated parameters from boot underpin kernel checks on reads."]}
+    ],
+    notes: [
+      [["为什么旧镜像签名正确仍可能被拒绝？", "Why can a correctly signed older image fail?"],["回滚保护会比较镜像的回滚索引和防篡改存储中的值。早于允许下限的镜像可能无法启动。", "Rollback protection compares image indices with tamper-evident storage. An image below the allowed floor can fail verification."]],
+      [["验证范围", "Scope"],["启动链关注代码和受保护分区的完整性。用户文件的保密性由文件加密等机制提供。", "Verified Boot checks protected code and partitions. File encryption protects the confidentiality of user data."]],
+      [["Android 版本", "Android versions"],["Android 8.0 引入 AVB 作为参考实现，支持分区委托和回滚保护。", "Android 8.0 introduced AVB as the reference implementation with partition delegation and rollback protection."]],
+      [["设备形态", "Device forms"],["手机和车机要分别查受保护分区和信任根。多系统车机的 Android 验证链只能说明覆盖到的镜像。", "Check trust roots and partition coverage per device. An Android chain in a multi-OS car covers only its designated images."]]
+    ]
+  },
+  build: {
+    title: ["升级包安装完，为什么还要重启？", "Why reboot after installing an update?"],
+    summary: ["以 Virtual A/B 更新为例，从构建产物跟到新系统启动。", "Trace a Virtual A/B update from build outputs through the new boot."],
+    refs: ["soong", "pin", "ota", "ab", "avb", "bootloader"],
+    rows: [
+      [["制作与写入", "Preparation"],
+        {id: "a",title: ["构建系统", "Build system"],sub: ["生成分区镜像", "Build partition images"],detail: ["Soong 读取 Android.bp 等构建定义，生成模块。构建流程把模块装入相应分区并生成更新所需产物。", "Soong reads Android.bp build definitions to produce modules. The build packages them into partition images and update artifacts."]},
+        {id: "b",title: "update_engine",sub: ["应用更新负载", "Apply update payload"],detail: ["更新引擎在旧系统运行期间应用负载，启动相关分区可写入备用槽，动态分区使用快照。", "The engine applies a payload while the old system runs. Boot-critical partitions can use an inactive slot and dynamic partitions use snapshots."]}
+      ],
+      [["启动与合并", "New boot"],
+        {id: "c",title: ["快照合并", "Snapshot merge"],sub: ["更新基础数据", "Update base data"],detail: ["成功启动后把快照中的变化合并回基础设备，持久化新版本并回收临时空间。", "After successful boot, changes merge into base storage and temporary space is reclaimed."]},
+        {id: "d",title: ["新系统启动", "New system boot"],sub: ["挂载更新后的视图", "Mount updated view"],detail: ["引导程序选择目标槽，系统启动时组合基础数据与快照以读取更新后的分区。", "The bootloader selects the target slot. The system combines base data and snapshots to read updated partitions."]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "b",kind: "data",title: ["更新负载", "Payload"],detail: ["打包工具把目标分区内容和更新操作组织成负载。", "Packaging tools encode target partition contents and operations into a payload."]},
+      {from: "b",to: "d",kind: "control",title: ["切换与重启", "Reboot"],detail: ["写入和必要检查完成后才进入新启动路径。", "The new boot follows installation and required checks."]},
+      {from: "d",to: "c",kind: "control",title: ["确认成功", "Mark successful"],detail: ["成功标记允许进入合并阶段。合并开始后回退条件随之改变。", "Successful boot enables merge. Rollback constraints change after it begins."]}
+    ],
+    notes: [
+      [["快照省下了什么？", "What do snapshots save?"],["动态分区共享未变化的基础块，快照记录变化。所需空间受更新内容和压缩方式影响。", "Unchanged blocks are shared with base storage. Snapshot space depends on changes and compression."]],
+      [["重启前后", "Before and after reboot"],["安装成功、成功引导和合并完成是三个状态。排查时要先确认停在了哪一步。", "Installation, successful boot and completed merge are three distinct milestones. Locate the failing stage first."]],
+      [["Android 版本", "Android versions"],["Android 11 引入 Virtual A/B。Android 12 增加压缩快照能力以减少临时空间占用。", "Android 11 introduced Virtual A/B. Android 12 added compressed snapshots to reduce temporary space."]],
+      [["设备形态", "Device forms"],["手机和平板可采用不同分区布局。检查是否启用 Virtual A/B、动态分区和快照压缩，不能从屏幕尺寸推断。", "Phones and tablets can ship with different layouts. Check Virtual A/B, dynamic partition and compression settings on each product."]]
+    ]
+  },
+  debug: {
+    title: ["一次卡顿，线程在跑还是在等？", "During a hitch, was the thread running or waiting?"],
+    summary: ["使用 Perfetto 系统追踪，把应用工作区间与内核调度放在同一条时间轴。", "Line up app work with kernel scheduling on a Perfetto timeline."],
+    refs: ["trace", "tracing", "perf", "cp", "ftrace", "watch"],
+    rows: [
+      [["事件来源", "Sources"],
+        {id: "a",title: ["应用标记", "App slices"],sub: ["标记工作区间", "Mark work intervals"],detail: ["应用可以给关键操作加开始与结束标记，区间时长包含被调度出去的时间。", "Apps can mark the start and end of critical work. Elapsed duration includes time off CPU."]},
+        {id: "b",title: ["内核调度", "Scheduler"],sub: ["唤醒与上下文切换", "Wakeups and switches"],detail: ["调度事件记录线程何时被唤醒以及哪条线程切换到 CPU 上运行。", "Scheduling events record wakeups and switches onto CPUs."]}
+      ],
+      [["采集与查看", "Tracing"],
+        {id: "c",title: ["Perfetto 采集", "Perfetto recording"],sub: ["汇总追踪数据", "Collect trace data"],detail: ["数据源按配置写入追踪缓冲，采集服务协调会话和输出。需要事先启用相关事件。", "Configured sources write into trace buffers. The service coordinates sessions and output. Enable the required events in advance."]},
+        {id: "d",title: ["时间轴", "Timeline"],sub: ["对齐线程状态", "Align thread states"],detail: ["在慢帧区间检查主线程与渲染线程的状态，再寻找相邻唤醒事件和依赖线程。", "Inspect main and render thread states around the slow frame and look for wakeups and dependencies."]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "c",kind: "data",title: ["追踪区间", "Trace slices"],detail: ["通过 ATrace 等机制记录工作名称和时间边界。", "ATrace can provide names and boundaries of work intervals."]},
+      {from: "b",to: "d",kind: "relation",title: ["调度轨道", "Scheduling track"],detail: ["时间轴使用采集的调度事件重建线程状态，缺失的事件会限制判断。", "The timeline reconstructs thread states from recorded scheduling events. Missing events limit conclusions."]},
+      {from: "c",to: "d",kind: "data",title: ["追踪文件", "Trace file"],detail: ["处理器解析事件并建立线程、CPU 和时间区间之间的关联。", "The trace processor links events to threads, CPUs and time spans."]}
+    ],
+    notes: [
+      [["20 ms 的区间等于占用 CPU 20 ms 吗？", "Does a 20 ms slice use 20 ms of CPU?"],["例如线程运行 5 ms、等待唤醒 12 ms、就绪后又等 3 ms。整个区间持续 20 ms，执行时间只有 5 ms。", "A thread might run for 5 ms, sleep for 12 ms and spend 3 ms runnable. The slice lasts 20 ms with 5 ms on CPU."]],
+      [["下一步", "Where to look"],["就绪时间长先看 CPU 竞争，睡眠时间长再找唤醒源、锁或跨进程依赖。单个状态不能独立证明原因。", "For long runnable spans inspect contention. For sleeps investigate wakeups, locks or IPC dependencies. One state alone cannot establish cause."]],
+      [["Android 版本", "Android versions"],["Android 9 引入设备端系统追踪应用，Android 10 起记录为 Perfetto 格式。", "Android 9 introduced the on-device System Tracing app. From Android 10 it records Perfetto format."]],
+      [["设备形态", "Device forms"],["手表与手机都可以用 Android 调试工具，分析时要分别核对目标设备的 CPU 数量与实际调度轨道。", "Watches and phones share Android debugging tools. Check CPU count and scheduling tracks on each target."]]
+    ]
+  },
+  fastRpc: {
+    title: ["从 CPU 调用一次 DSP 函数", "Calling a DSP function from the CPU"],
+    summary: ["按 Qualcomm 的 FastRPC 公开架构读一次往返。图中跟踪调用消息，缓冲映射另看参数类型。", "Follow one invocation in the public Qualcomm FastRPC architecture. Buffer mapping depends on argument type."],
+    refs: ["qdev", "rpc", "driver"],
+    rows: [
+      [["CPU 用户态", "CPU user"],
+        {id: "a",title: ["调用程序", "Caller"],sub: ["发起远程调用", "Invoke a remote method"],detail: ["应用调用接口生成的本地桩函数，参数包含输入与输出。", "The app calls a generated local stub with input and output arguments."]},
+        {id: "b",title: ["FastRPC 用户库", "FastRPC library"],sub: ["整理参数与句柄", "Prepare invocation"],detail: ["桩代码编排参数，用户态库通过文件描述符与内核驱动交互。", "The stub marshals arguments and the userspace library talks to the driver through a file descriptor."]}
+      ],
+      [["驱动与远端", "Transport"],
+        {id: "c",title: ["DSP 端", "DSP endpoint"],sub: ["还原参数并执行", "Unmarshal and execute"],detail: ["远端分发调用，由骨架代码还原参数并执行目标实现，返回状态和输出。", "Remote dispatch and skeleton code unpack arguments, run the implementation and return status and output."]},
+        {id: "d",title: ["FastRPC 驱动", "FastRPC driver"],sub: ["协调传输与缓冲", "Coordinate transport"],detail: ["Linux 驱动管理调用上下文，根据参数安排复制或内存映射并通过 rpmsg 发送调用消息。", "The Linux driver manages call context, handles copies or mappings and sends an invocation via rpmsg."]}
+      ]
+    ],
+    edges: [
+      {from: "a",to: "b",kind: "control",title: ["调用桩函数", "Call stub"],detail: ["函数调用被表示成可传递的接口方法和参数。", "The call becomes a method and a set of marshaled arguments."]},
+      {from: "b",to: "d",kind: "control",title: ["提交调用", "Invoke"],detail: ["驱动检查调用参数并建立上下文。", "The driver validates arguments and creates invocation context."]},
+      {from: "d",to: "c",kind: "data",title: ["rpmsg 消息", "rpmsg message"],detail: ["消息描述此次调用。大块数据可以通过映射访问，具体取决于缓冲与接口。", "A message describes the invocation. Large buffers may be accessed by mapping depending on the interface."]},
+      {from: "c",to: "d",kind: "reply",title: ["完成响应", "Completion"],detail: ["驱动用调用上下文匹配响应并通知等待方。", "The driver matches a response to its waiting context."]},
+      {from: "d",to: "b",kind: "reply",title: ["状态与输出", "Results"],detail: ["库向调用方返回状态，输出还可能位于预先提供的缓冲。", "The library returns status and outputs may reside in supplied buffers."]},
+      {from: "b",to: "a",kind: "reply",title: ["返回结果", "Return"],detail: ["上层按接口约定解释输出及错误。", "The caller interprets results and errors according to the interface contract."]}
+    ],
+    notes: [
+      [["谁决定一段工作运行在哪？", "What determines where code runs?"],["调用方选择已实现的远程接口。设备还要具备配套驱动、可用的 DSP 域和匹配的远端程序。", "The caller selects a remote interface. A compatible driver, DSP domain and remote implementation must be present."]],
+      [["共享内存", "Shared memory"],["映射建立可访问的地址范围。调用消息仍要指明本次操作和参数。", "A mapping makes memory accessible. The invocation still identifies the operation and arguments."]],
+      [["Android 版本", "Android versions"],["此图对照 Qualcomm 用户库与 Linux v6.12 驱动。Android 大版本无法确定厂商驱动版本。", "The references pair the public user library with Linux v6.12. An Android release alone cannot establish the vendor driver revision."]],
+      [["设备形态", "Device forms"],["手机、车机和开发板开放的 DSP 域和访问权限可能不同，需查具体平台文档。", "Phones, cars and development boards can expose different DSP domains and permissions. Check platform documentation."]]
+    ]
   }
 };
