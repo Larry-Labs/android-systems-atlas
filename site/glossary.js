@@ -1,10 +1,10 @@
-import { readingTerms } from './reading-terms.js';
+import { readingTerms } from './reading-terms.js?v=13fa3ca34cd2';
 import {termEntries as extraTerms, metadata as extraMetadata} from './glossary-audio-extra.js?v=22c4d708d315';
 import {termEntries as qualcommTerms, metadata as qualcommMetadata} from './glossary-qualcomm.js?v=f01293196faf';
 import {termEntries as driverTerms, metadata as driverMetadata} from './glossary-driver.js?v=8b37b1897416';
 import { termEntries as audioTerms } from './glossary-audio.js?v=ac7d110e6bcc';
 import { termEntries as platformTerms } from './glossary-platform.js?v=79238f3dff43';
-import { metadata as hypervisorMetadata, termEntries as hypervisorTerms } from './glossary-hypervisor.js?v=1';
+import { metadata as hypervisorMetadata, termEntries as hypervisorTerms } from './glossary-hypervisor.js?v=030350b699fa';
 
 // Short help and full explanations share one verified record per term.
 const metadata = [

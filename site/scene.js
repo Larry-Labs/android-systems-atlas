@@ -1,5 +1,5 @@
-import { closeDiagramPopover, isDiagramPopoverAnchor, showDiagramPopover } from './diagram-popover.js?v=6e59a476be74';
-import { sourcesFor } from './reading-sources.js';
+import { closeDiagramPopover, isDiagramPopoverAnchor, showDiagramPopover } from './diagram-popover.js?v=86472de1c5f2';
+import { sourcesFor } from './reading-sources.js?v=c434a289c80b';
 
 // The two columns share a row boundary. Links run in the gutters between adjacent nodes.
 const columns = [166, 614];
